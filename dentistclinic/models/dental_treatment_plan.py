@@ -81,6 +81,8 @@ class DentalTreatmentPlan(models.Model):
                 plan.consent_ids.filtered(lambda c: c.state == 'signed'))
 
     done_date = fields.Date(string='Tamamlanma Tarihi')
+    confirmed_date = fields.Date(string='Onay Tarihi', readonly=True, copy=False,
+                                 help='Teklifin onaylandığı gün (dashboard gelir raporları).')
     recall_months = fields.Integer(
         string='Kontrol Süresi (Ay)', default=6,
         help='Tedavi tamamlandıktan kaç ay sonra kontrol hatırlatması gönderilsin.')
@@ -134,7 +136,7 @@ class DentalTreatmentPlan(models.Model):
         return res
 
     def action_confirm(self):
-        self.write({'state': 'confirmed'})
+        self.write({'state': 'confirmed', 'confirmed_date': fields.Date.today()})
         self._sync_crm_stage('confirmed')
 
     def action_start(self):

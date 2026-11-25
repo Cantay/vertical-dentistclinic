@@ -19,6 +19,12 @@
                             <field name="dentistclinic_quote_validity_days" class="oe_inline"/> gün
                         </setting>
                     </block>
+                    <block title="Pazarlama" name="dentistclinic_marketing_container">
+                        <setting id="dentistclinic_marketing_budget" string="Aylık Pazarlama Bütçesi"
+                                 help="Reklam ve pazarlama harcaması. Dashboard'da lead başına ve kazanılan hasta başına maliyet bu tutarla hesaplanır.">
+                            <field name="dentistclinic_marketing_budget" class="oe_inline"/>
+                        </setting>
+                    </block>
                     <block title="Özellikler" name="dentistclinic_features_container">
                         <setting id="dentistclinic_online_appointment"
                                  string="Online Randevu (Website)"

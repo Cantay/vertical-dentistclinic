@@ -63,6 +63,15 @@
                                 </button>
                             </div>
                         </t>
+                        <t t-elif="state.lead and !state.newPatient">
+                            <div class="o_qp__patient-chip">
+                                <i class="fa fa-user-circle-o"/>
+                                <div>
+                                    <strong t-esc="state.lead.contact_name or state.lead.name"/>
+                                    <small class="d-block text-muted">Kaydedince CRM kaydından hasta oluşturulur</small>
+                                </div>
+                            </div>
+                        </t>
                         <t t-elif="state.newPatient">
                             <div class="o_qp__newpatient">
                                 <input class="form-control form-control-sm" placeholder="Ad soyad" t-model="state.newPatient.name" autofocus="autofocus"/>
@@ -90,6 +99,10 @@
                         </t>
                     </div>
 
+                    <button t-if="state.lead" type="button" class="btn btn-sm btn-light o_qp__lead" t-on-click="backToLead"
+                            t-att-title="'CRM kaydına dön: ' + state.lead.name">
+                        <i class="fa fa-handshake-o me-1"/><span class="o_qp__lead-name" t-esc="state.lead.name"/>
+                    </button>
                     <div class="btn-group btn-group-sm o_qp__currency" role="group" aria-label="Para birimi">
                         <t t-foreach="state.setup.currencies" t-as="c" t-key="c.id">
                             <button type="button" t-att-class="'btn ' + (state.currencyId === c.id ? 'btn-primary' : 'btn-outline-secondary')"
@@ -174,6 +187,19 @@
                                 <span t-if="state.plan" class="badge text-bg-success ms-2"><i class="fa fa-check me-1"/><t t-esc="state.plan.name"/></span>
                                 <span class="ms-auto small text-muted" t-if="state.lines.length"><i class="fa fa-clock-o me-1"/><t t-esc="durationLabel"/></span>
                             </div>
+                            <div t-if="state.quotes.length" class="o_qp__versions">
+                                <label class="small text-muted mb-1" for="qp-quote">Önceki teklifler</label>
+                                <select id="qp-quote" class="form-select form-select-sm" t-on-change="onQuoteChange">
+                                    <option value="" t-att-selected="!state.revise">Yeni teklif (yeni numara)</option>
+                                    <option t-foreach="state.quotes" t-as="q" t-key="q.id" t-att-value="q.id"
+                                            t-att-selected="state.revise and state.revise.id === q.id">
+                                        <t t-esc="q.label"/> · <t t-esc="q.total.toFixed(2)"/> <t t-esc="q.currency"/> · <t t-esc="q.state_label"/>
+                                    </option>
+                                </select>
+                                <div t-if="state.revise and !state.plan" class="o_qp__note mt-1">
+                                    <i class="fa fa-code-fork me-1"/>Kaydedince <strong t-esc="state.revise.label"/> için yeni sürüm oluşur; teklif numarası değişmez.
+                                </div>
+                            </div>
                             <ul class="o_qp__lines list-unstyled">
                                 <li t-foreach="state.lines" t-as="line" t-key="line.key" class="o_qp__line">
                                     <span t-if="line.tooth" t-att-class="'o_qp__tooth-badge' + (isPrimaryTooth(line.tooth) ? ' is-primary' : '')" t-esc="line.tooth"
@@ -215,7 +241,7 @@
                                 <div class="o_qp__total"><span>Toplam</span><span t-esc="money(total)"/></div>
                                 <div t-if="discountError" class="o_qp__error"><i class="fa fa-exclamation-triangle me-1"/><t t-esc="discountError"/></div>
                                 <div t-if="hasConverted" class="o_qp__note">"kurla" işaretli kalemler TRY fiyatının güncel kurla çevrilmesidir.</div>
-                                <div t-if="!state.patient and state.lines.length" class="o_qp__note">Plana aktarmak için hasta seçin.</div>
+                                <div t-if="!state.patient and !state.lead and state.lines.length" class="o_qp__note">Plana aktarmak için hasta seçin.</div>
                             </div>
                             <div class="o_qp__actions">
                                 <button type="button" class="btn btn-light" t-att-disabled="!state.lines.length" t-on-click="() => this.present()">
@@ -227,12 +253,26 @@
                                 <button type="button" class="btn btn-light" t-att-disabled="!canSubmit" t-on-click="openPdf">
                                     <i class="fa fa-file-pdf-o me-1"/>PDF
                                 </button>
-                                <button type="button" class="btn btn-secondary" t-att-disabled="!canSubmit" t-on-click="openPlan">
-                                    <i class="fa fa-medkit me-1"/><t t-esc="state.plan ? 'Planı aç' : 'Plana aktar'"/>
-                                </button>
-                                <button type="button" class="btn btn-primary o_qp__cta" t-att-disabled="!canSubmit" t-on-click="startBooking">
-                                    <i class="fa fa-calendar-plus-o me-1"/>Randevu al
-                                </button>
+                                <t t-if="state.lead">
+                                    <!-- CRM: price first; the appointment comes after the patient accepts. -->
+                                    <button type="button" class="btn btn-light" t-att-disabled="!canSubmit" t-on-click="startBooking">
+                                        <i class="fa fa-calendar-plus-o me-1"/>Randevu al
+                                    </button>
+                                    <button t-if="state.plan" type="button" class="btn btn-secondary" t-on-click="openPlan">
+                                        <i class="fa fa-medkit me-1"/>Planı aç
+                                    </button>
+                                    <button t-else="" type="button" class="btn btn-primary o_qp__cta" t-att-disabled="!canSubmit" t-on-click="saveQuote">
+                                        <i class="fa fa-save me-1"/><t t-esc="state.revise ? 'Yeni sürümü kaydet' : 'Teklifi kaydet'"/>
+                                    </button>
+                                </t>
+                                <t t-else="">
+                                    <button type="button" class="btn btn-secondary" t-att-disabled="!canSubmit" t-on-click="openPlan">
+                                        <i class="fa fa-medkit me-1"/><t t-esc="state.plan ? 'Planı aç' : 'Plana aktar'"/>
+                                    </button>
+                                    <button type="button" class="btn btn-primary o_qp__cta" t-att-disabled="!canSubmit" t-on-click="startBooking">
+                                        <i class="fa fa-calendar-plus-o me-1"/>Randevu al
+                                    </button>
+                                </t>
                             </div>
                         </t>
 
@@ -279,6 +319,7 @@
                                     <button type="button" class="btn btn-light" t-on-click="sendWhatsapp"><i class="fa fa-whatsapp me-1"/>Teklifi WhatsApp'tan gönder</button>
                                     <button type="button" class="btn btn-light" t-on-click="openAppointment"><i class="fa fa-calendar me-1"/>Randevuyu aç</button>
                                     <button type="button" class="btn btn-light" t-on-click="openPlan"><i class="fa fa-medkit me-1"/>Tedavi planını aç</button>
+                                    <button t-if="state.lead" type="button" class="btn btn-light" t-on-click="backToLead"><i class="fa fa-handshake-o me-1"/>CRM kaydına dön</button>
                                     <button type="button" class="btn btn-primary" t-on-click="newTicket"><i class="fa fa-plus me-1"/>Yeni teklif</button>
                                 </div>
                             </div>

@@ -56,6 +56,9 @@ export class QuickPrice extends Component {
             booking: null,
             presenting: false,
             busy: false,
+            lead: null, // CRM record the quote is prepared for
+            quotes: [], // latest version of each quote of that record
+            revise: null, // {id, label}: saving creates the next version of this quote
         });
         this.onKeydown = (ev) => this._onKeydown(ev);
 
@@ -66,9 +69,16 @@ export class QuickPrice extends Component {
             this.state.currencyId = companyCurrency?.id;
             this.state.doctorId = setup.doctors[0]?.id || null;
             await this.loadCatalog();
-            const patientId = this.props.action?.params?.patient_id || this.props.action?.context?.default_patient_id;
+            const params = this.props.action?.params || {};
+            const patientId = params.patient_id || this.props.action?.context?.default_patient_id;
             if (patientId) {
                 this.state.patient = await this.orm.call("dental.quick.price", "get_patient", [patientId]);
+            }
+            if (params.lead_id) {
+                await this.loadLead(params.lead_id);
+            }
+            if (params.plan_id) {
+                await this.loadQuote(params.plan_id);
             }
             this.state.loading = false;
         });
@@ -281,13 +291,79 @@ export class QuickPrice extends Component {
     }
 
     get canSubmit() {
-        return this.state.lines.length && this.state.patient && !this.discountError && !this.state.busy;
+        return this.state.lines.length && (this.state.patient || this.state.lead) && !this.discountError && !this.state.busy;
+    }
+
+    // ------------------------------------------------------------------
+    // CRM record / quote versions
+    // ------------------------------------------------------------------
+
+    async loadLead(leadId) {
+        const data = await this.orm.call("dental.quick.price", "get_lead", [leadId]);
+        if (!data) {
+            return;
+        }
+        this.state.lead = data.lead;
+        this.state.quotes = data.quotes;
+        if (data.patient && !this.state.patient) {
+            this.state.patient = data.patient;
+        }
+    }
+
+    /** Load a saved quote into the ticket; saving it creates the next version. */
+    async loadQuote(planId) {
+        const ticket = await this.orm.call("dental.quick.price", "get_plan_ticket", [planId]);
+        if (ticket.currency_id && ticket.currency_id !== this.state.currencyId) {
+            this.state.currencyId = ticket.currency_id;
+            await this.loadCatalog();
+        }
+        const converted = new Map(this.state.catalog.procedures.map((p) => [p.id, p.converted]));
+        Object.assign(this.state, {
+            lines: ticket.lines.map((line) => ({
+                key: ++lineSeq,
+                procedureId: line.procedure_id,
+                name: line.name,
+                tooth: line.tooth,
+                price: line.price,
+                converted: converted.get(line.procedure_id) || false,
+                discount: line.discount,
+                duration: line.duration,
+            })),
+            globalDiscount: ticket.global_discount || 0,
+            doctorId: ticket.doctor_id || this.state.doctorId,
+            dentition: ticket.dentition === "primary" ? "primary" : "permanent",
+            selected: [], plan: null, step: "quote", booking: null,
+            revise: ticket.revisable ? { id: ticket.id, label: ticket.label } : null,
+        });
+        if (!ticket.revisable) {
+            this.notification.add(`${ticket.label} onaylanmış; kaydedince yeni numaralı bir teklif oluşur.`, { type: "info" });
+        }
+    }
+
+    async onQuoteChange(ev) {
+        const planId = parseInt(ev.target.value);
+        if (planId) {
+            await this.loadQuote(planId);
+        } else {
+            this.newTicket();
+        }
+    }
+
+    backToLead() {
+        if (this.state.lead) {
+            this.action.doAction({
+                type: "ir.actions.act_window",
+                res_model: "crm.lead",
+                res_id: this.state.lead.id,
+                views: [[false, "form"]],
+            });
+        }
     }
 
     newTicket() {
         Object.assign(this.state, {
             lines: [], selected: [], globalDiscount: 0, plan: null, step: "quote",
-            slots: [], booking: null, presenting: false,
+            slots: [], booking: null, presenting: false, revise: null,
         });
     }
 
@@ -347,7 +423,7 @@ export class QuickPrice extends Component {
         if (this.state.plan) {
             return this.state.plan;
         }
-        if (!this.state.patient) {
+        if (!this.state.patient && !this.state.lead) {
             this.notification.add("Önce hastayı seçin ya da yeni hasta ekleyin.", { type: "warning" });
             return null;
         }
@@ -358,7 +434,9 @@ export class QuickPrice extends Component {
         this.state.busy = true;
         try {
             this.state.plan = await this.orm.call("dental.quick.price", "create_plan", [{
-                patient_id: this.state.patient.id,
+                patient_id: this.state.patient?.id || false,
+                lead_id: this.state.lead?.id || false,
+                revise_plan_id: this.state.revise?.id || false,
                 currency_id: this.state.currencyId,
                 global_discount: this.state.globalDiscount,
                 doctor_id: this.state.doctorId,
@@ -373,11 +451,21 @@ export class QuickPrice extends Component {
                     duration: l.duration,
                 })),
             }]);
-            this.notification.add(`Tedavi planı ${this.state.plan.name} oluşturuldu.`, { type: "success" });
+            this.notification.add(
+                this.state.revise ? `Teklifin yeni sürümü kaydedildi: ${this.state.plan.name}` : `Tedavi planı ${this.state.plan.name} oluşturuldu.`,
+                { type: "success" });
+            if (this.state.lead) {
+                await this.loadLead(this.state.lead.id);
+            }
             return this.state.plan;
         } finally {
             this.state.busy = false;
         }
+    }
+
+    /** Save the quote (or its new version) and stay on the screen to send it. */
+    async saveQuote() {
+        await this.ensurePlan();
     }
 
     async sendWhatsapp() {

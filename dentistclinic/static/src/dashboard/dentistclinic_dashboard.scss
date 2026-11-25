@@ -1,10 +1,111 @@
+// One brand hue for every magnitude bar (no categorical palette needed);
+// values and labels stay in text colours. Odoo's CSS variables keep light
+// and dark backend themes consistent.
 .o_dentistclinic_dashboard {
+    --dc-bar: #{$o-brand-primary};
+    --dc-track: var(--gray-200, #e9ecef);
+    --dc-muted: var(--gray-600, #6c757d);
+
     .card {
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
         transition: box-shadow 0.15s ease-in-out;
     }
 
-    .card[style*="cursor: pointer"]:hover {
+    .card[style*="cursor: pointer"]:hover,
+    .o_dc_kpi--link:hover {
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    // Tabs
+    .o_dc_tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        .nav-link { white-space: nowrap; }
+    }
+
+    // KPI tiles
+    .o_dc_kpi {
+        &--link { cursor: pointer; }
+        &__label { color: var(--dc-muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
+        &__value { margin-top: .25rem; font-size: 1.75rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+        &__hint { margin-top: .25rem; color: var(--dc-muted); font-size: .8rem; }
+    }
+
+    .o_dc_clickable { cursor: pointer; }
+    .o_dc_table td, .o_dc_table th { vertical-align: middle; }
+    .o_dc_table td.text-end, .o_dc_table th.text-end { font-variant-numeric: tabular-nums; }
+
+    // Shared bar fill: 4px rounded data end, anchored at the start.
+    .o_dc_bars__fill {
+        display: block;
+        height: 100%;
+        background: var(--dc-bar);
+        border-radius: 0 4px 4px 0;
+    }
+
+    // Ranked horizontal bars
+    .o_dc_bars__row {
+        display: grid;
+        grid-template-columns: minmax(7rem, 38%) 1fr auto;
+        align-items: center;
+        gap: .75rem;
+        padding: .3rem 0;
+    }
+    .o_dc_bars__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; }
+    .o_dc_bars__track { height: 10px; background: var(--dc-track); border-radius: 0 4px 4px 0; overflow: hidden; }
+    .o_dc_bars__value { min-width: 3rem; text-align: end; font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    // Bar inside a table cell: bar takes the room left by its value.
+    .o_dc_cellbar { display: flex; align-items: center; gap: .5rem; min-width: 10rem; }
+    .o_dc_cellbar__value { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .o_dc_inline_bar {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 3rem;
+        height: 10px;
+        background: var(--dc-track);
+        border-radius: 0 4px 4px 0;
+        overflow: hidden;
+    }
+
+    .o_dc_progress {
+        height: 10px;
+        background: var(--dc-track);
+        border-radius: 0 4px 4px 0;
+        overflow: hidden;
+    }
+
+    // Funnel: bars share one scale; the step rate sits in its own column.
+    .o_dc_funnel__row {
+        display: grid;
+        grid-template-columns: minmax(8rem, 28%) 1fr 3rem 3.5rem;
+        align-items: center;
+        gap: .75rem;
+        padding: .35rem 0;
+    }
+    .o_dc_funnel__label { font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .o_dc_funnel__track { height: 18px; background: var(--dc-track); border-radius: 0 4px 4px 0; overflow: hidden; }
+    .o_dc_funnel__value { text-align: end; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .o_dc_funnel__rate { text-align: end; font-size: .8rem; font-variant-numeric: tabular-nums; }
+
+    // Weekly columns (single series; no legend needed, the title names it)
+    .o_dc_columns {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: .5rem;
+        align-items: end;
+        height: 180px;
+        border-bottom: 1px solid var(--dc-track);
+    }
+    .o_dc_columns__col { display: flex; flex-direction: column; align-items: center; height: 100%; }
+    .o_dc_columns__value { font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .o_dc_columns__bar { position: relative; flex: 1; width: 60%; max-width: 36px; display: flex; align-items: flex-end; }
+    .o_dc_columns__fill { display: block; width: 100%; background: var(--dc-bar); border-radius: 4px 4px 0 0; }
+    .o_dc_columns__label { margin-top: .25rem; color: var(--dc-muted); font-size: .7rem; }
+
+    @media (max-width: 767.98px) {
+        .o_dc_bars__row { grid-template-columns: minmax(5rem, 40%) 1fr auto; }
+        .o_dc_funnel__row { grid-template-columns: minmax(6rem, 34%) 1fr 2.5rem 3rem; gap: .5rem; }
+        .o_dc_funnel__label, .o_dc_bars__label { white-space: normal; overflow: visible; line-height: 1.25; }
     }
 }

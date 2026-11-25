@@ -1,9 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
+
+    <!-- Horizontal ranked bars. Expects: rows (label, count, width), and
+         optional valueKey / suffix / emptyText. One brand hue; value in text ink. -->
+    <t t-name="dentistclinic.Dashboard.Bars">
+        <t t-if="rows and rows.length">
+            <ul class="o_dc_bars list-unstyled mb-0">
+                <t t-foreach="rows" t-as="row" t-key="row_index">
+                    <li class="o_dc_bars__row" t-att-title="row.label + ': ' + (valueKey ? row[valueKey] : row.count) + (suffix or '')">
+                        <span class="o_dc_bars__label" t-esc="row.label"/>
+                        <span class="o_dc_bars__track"><span class="o_dc_bars__fill" t-att-style="'width:' + Math.max(row.width or 0, 1.5) + '%'"/></span>
+                        <span class="o_dc_bars__value"><t t-esc="valueKey ? row[valueKey] : row.count"/><t t-esc="suffix or ''"/></span>
+                    </li>
+                </t>
+            </ul>
+        </t>
+        <p t-else="" class="text-muted small mb-0" t-esc="emptyText or 'Henüz veri yok.'"/>
+    </t>
+
+    <t t-name="dentistclinic.Dashboard.Kpi">
+        <div t-attf-class="card o_dc_kpi h-100 #{onClick ? 'o_dc_kpi--link' : ''}" t-on-click="() => onClick and onClick()">
+            <div class="card-body">
+                <div class="o_dc_kpi__label" t-esc="label"/>
+                <div t-attf-class="o_dc_kpi__value #{tone ? 'text-' + tone : ''}">
+                    <i t-if="icon" t-attf-class="fa #{icon} me-1" aria-hidden="true"/><t t-esc="value"/>
+                </div>
+                <div t-if="hint" class="o_dc_kpi__hint" t-esc="hint"/>
+            </div>
+        </div>
+    </t>
+
     <t t-name="dentistclinic.Dashboard">
         <div class="o_dentistclinic_dashboard p-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2>Diş Kliniği Dashboard</h2>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="mb-0">Diş Kliniği Dashboard</h2>
                 <div class="d-flex align-items-center gap-2">
                     <t t-if="state.data and state.data.companies and state.data.companies.length > 1">
                         <select class="form-select form-select-sm" style="width: auto;" t-on-change="onCompanyChange">
@@ -22,144 +52,690 @@
                 </div>
             </div>
 
-            <t t-if="state.loading">
-                <p>Yükleniyor...</p>
-            </t>
-            <t t-else="">
-                <div class="row g-3 mb-4">
-                    <div class="col-md-3">
-                        <div class="card text-center h-100" t-on-click="openAppointments" style="cursor: pointer;">
-                            <div class="card-body">
-                                <div class="display-6" t-esc="state.data.appointments_today"/>
-                                <div class="text-muted">Bugünkü Randevu</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="card text-center h-100" t-on-click="openAppointments" style="cursor: pointer;">
-                            <div class="card-body">
-                                <div class="display-6" t-esc="state.data.appointments_month"/>
-                                <div class="text-muted">Bu Ay Toplam Randevu</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="card text-center h-100">
-                            <div class="card-body">
-                                <div class="display-6 text-danger" t-esc="state.data.no_show_month"/>
-                                <div class="text-muted">Bu Ay Gelmeyen Hasta</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="card text-center h-100">
-                            <div class="card-body">
-                                <div class="display-6 text-success" t-esc="state.data.website_leads_month"/>
-                                <div class="text-muted">Web Sitesi Randevu Talebi</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row g-3 mb-4">
-                    <div class="col-md-3">
-                        <div class="card text-center h-100" t-on-click="openTreatmentPlans" style="cursor: pointer;">
-                            <div class="card-body">
-                                <div class="display-6" t-esc="state.data.active_treatment_plans"/>
-                                <div class="text-muted">Aktif Tedavi Planı</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="card text-center h-100">
-                            <div class="card-body">
-                                <div class="display-6 text-warning" t-esc="state.data.pending_recalls"/>
-                                <div class="text-muted">Bekleyen Kontrol Hatırlatması</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="card text-center h-100" t-on-click="openLabOrders" style="cursor: pointer;">
-                            <div class="card-body">
-                                <div class="display-6" t-esc="state.data.pending_lab_orders"/>
-                                <div class="text-muted">Bekleyen Laboratuvar Talebi</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="card text-center h-100" t-on-click="openLabOrders" style="cursor: pointer;">
-                            <div class="card-body">
-                                <div class="display-6 text-danger" t-esc="state.data.overdue_lab_orders"/>
-                                <div class="text-muted">Geciken Laboratuvar Talebi</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <div class="card h-100">
-                            <div class="card-header">Randevu Durumu (Bu Ay)</div>
-                            <ul class="list-group list-group-flush">
-                                <t t-foreach="state.data.appointment_by_state" t-as="row" t-key="row.state">
-                                    <li class="list-group-item d-flex justify-content-between">
-                                        <span t-esc="row.label"/>
-                                        <span class="badge bg-secondary" t-esc="row.count"/>
-                                    </li>
-                                </t>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="card h-100">
-                            <div class="card-header">Hekim Performansı (Bu Ay)</div>
-                            <ul class="list-group list-group-flush">
-                                <t t-foreach="state.data.doctor_stats" t-as="row" t-key="row.doctor_name">
-                                    <li class="list-group-item">
-                                        <div class="fw-bold" t-esc="row.doctor_name"/>
-                                        <div class="text-muted small">
-                                            <t t-esc="row.appointment_count"/> randevu ·
-                                            <t t-esc="row.completed_lines"/> tamamlanan tedavi
-                                        </div>
-                                    </li>
-                                </t>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <t t-if="state.data.company_comparison and state.data.company_comparison.length > 1">
-                    <div class="card mt-4">
-                        <div class="card-header">Şube Karşılaştırması (Bu Ay)</div>
-                        <div class="table-responsive">
-                            <table class="table table-sm mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Şube</th>
-                                        <th class="text-end">Randevu</th>
-                                        <th class="text-end">Gelmeyen</th>
-                                        <th class="text-end">Gelmeme Oranı</th>
-                                        <th class="text-end">Tamamlanan Tedavi</th>
-                                        <th class="text-end">Aktif Tedavi Planı</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <t t-foreach="state.data.company_comparison" t-as="row" t-key="row.company_id">
-                                        <tr>
-                                            <td t-esc="row.company_name"/>
-                                            <td class="text-end" t-esc="row.appointment_count"/>
-                                            <td class="text-end" t-esc="row.no_show_count"/>
-                                            <td class="text-end"><t t-esc="row.no_show_rate"/>%</td>
-                                            <td class="text-end" t-esc="row.completed_lines"/>
-                                            <td class="text-end" t-esc="row.active_treatment_plans"/>
-                                        </tr>
-                                    </t>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+            <ul class="nav nav-tabs o_dc_tabs mb-4" role="tablist">
+                <t t-foreach="tabs" t-as="tab" t-key="tab.key">
+                    <li class="nav-item" role="presentation">
+                        <button type="button" role="tab" t-attf-class="nav-link #{state.tab === tab.key ? 'active' : ''}"
+                                t-att-aria-selected="state.tab === tab.key ? 'true' : 'false'" t-on-click="() => this.onTab(tab.key)">
+                            <i t-attf-class="fa #{tab.icon} me-1" aria-hidden="true"/><t t-esc="tab.label"/>
+                        </button>
+                    </li>
                 </t>
+            </ul>
+
+            <t t-if="state.loading or (state.tab !== 'clinic' and (state.sectionLoading or !section))">
+                <p class="text-muted"><i class="fa fa-circle-o-notch fa-spin me-1"/>Yükleniyor...</p>
             </t>
+            <t t-elif="state.tab !== 'clinic' and section.forbidden">
+                <div class="alert alert-warning"><i class="fa fa-lock me-1"/>Bu bölümü görmek için CRM/Satış yetkisi gerekiyor.</div>
+            </t>
+            <t t-elif="state.tab === 'clinic'"><t t-call="dentistclinic.Dashboard.Clinic"/></t>
+            <t t-elif="state.tab === 'leads'"><t t-call="dentistclinic.Dashboard.Leads"/></t>
+            <t t-elif="state.tab === 'funnel'"><t t-call="dentistclinic.Dashboard.Funnel"/></t>
+            <t t-elif="state.tab === 'revenue'"><t t-call="dentistclinic.Dashboard.Revenue"/></t>
+            <t t-elif="state.tab === 'tourism'"><t t-call="dentistclinic.Dashboard.Tourism"/></t>
+            <t t-elif="state.tab === 'consultations'"><t t-call="dentistclinic.Dashboard.Consultations"/></t>
+            <t t-elif="state.tab === 'efficiency'"><t t-call="dentistclinic.Dashboard.Efficiency"/></t>
+        </div>
+    </t>
+
+    <!-- ============================== Klinik ============================== -->
+    <t t-name="dentistclinic.Dashboard.Clinic">
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card text-center h-100" t-on-click="openAppointments" style="cursor: pointer;">
+                    <div class="card-body">
+                        <div class="display-6" t-esc="state.data.appointments_today"/>
+                        <div class="text-muted">Bugünkü Randevu</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center h-100" t-on-click="openAppointments" style="cursor: pointer;">
+                    <div class="card-body">
+                        <div class="display-6" t-esc="state.data.appointments_month"/>
+                        <div class="text-muted">Bu Ay Toplam Randevu</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <div class="display-6 text-danger" t-esc="state.data.no_show_month"/>
+                        <div class="text-muted">Bu Ay Gelmeyen Hasta</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <div class="display-6 text-success" t-esc="state.data.website_leads_month"/>
+                        <div class="text-muted">Web Sitesi Randevu Talebi</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card text-center h-100" t-on-click="openTreatmentPlans" style="cursor: pointer;">
+                    <div class="card-body">
+                        <div class="display-6" t-esc="state.data.active_treatment_plans"/>
+                        <div class="text-muted">Aktif Tedavi Planı</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <div class="display-6 text-warning" t-esc="state.data.pending_recalls"/>
+                        <div class="text-muted">Bekleyen Kontrol Hatırlatması</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center h-100" t-on-click="openLabOrders" style="cursor: pointer;">
+                    <div class="card-body">
+                        <div class="display-6" t-esc="state.data.pending_lab_orders"/>
+                        <div class="text-muted">Bekleyen Laboratuvar Talebi</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center h-100" t-on-click="openLabOrders" style="cursor: pointer;">
+                    <div class="card-body">
+                        <div class="display-6 text-danger" t-esc="state.data.overdue_lab_orders"/>
+                        <div class="text-muted">Geciken Laboratuvar Talebi</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-header">Randevu Durumu (Bu Ay)</div>
+                    <ul class="list-group list-group-flush">
+                        <t t-foreach="state.data.appointment_by_state" t-as="row" t-key="row.state">
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span t-esc="row.label"/>
+                                <span class="badge bg-secondary" t-esc="row.count"/>
+                            </li>
+                        </t>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-header">Hekim Performansı (Bu Ay)</div>
+                    <ul class="list-group list-group-flush">
+                        <t t-foreach="state.data.doctor_stats" t-as="row" t-key="row.doctor_name">
+                            <li class="list-group-item">
+                                <div class="fw-bold" t-esc="row.doctor_name"/>
+                                <div class="text-muted small">
+                                    <t t-esc="row.appointment_count"/> randevu ·
+                                    <t t-esc="row.completed_lines"/> tamamlanan tedavi
+                                </div>
+                            </li>
+                        </t>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <t t-if="state.data.company_comparison and state.data.company_comparison.length > 1">
+            <div class="card mt-4">
+                <div class="card-header">Şube Karşılaştırması (Bu Ay)</div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Şube</th>
+                                <th class="text-end">Randevu</th>
+                                <th class="text-end">Gelmeyen</th>
+                                <th class="text-end">Gelmeme Oranı</th>
+                                <th class="text-end">Tamamlanan Tedavi</th>
+                                <th class="text-end">Aktif Tedavi Planı</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="state.data.company_comparison" t-as="row" t-key="row.company_id">
+                                <tr>
+                                    <td t-esc="row.company_name"/>
+                                    <td class="text-end" t-esc="row.appointment_count"/>
+                                    <td class="text-end" t-esc="row.no_show_count"/>
+                                    <td class="text-end"><t t-esc="row.no_show_rate"/>%</td>
+                                    <td class="text-end" t-esc="row.completed_lines"/>
+                                    <td class="text-end" t-esc="row.active_treatment_plans"/>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </t>
+    </t>
+
+    <!-- ============================ Lead ve Formlar ============================ -->
+    <t t-name="dentistclinic.Dashboard.Leads">
+        <t t-set="d" t-value="section"/>
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <t t-call="dentistclinic.Dashboard.Kpi">
+                    <t t-set="label" t-value="'Bu ay form lead'"/>
+                    <t t-set="value" t-value="d.month_total"/>
+                    <t t-set="hint" t-value="'Geçen ay ' + d.prev_total + ' · ' + delta(d.month_total, d.prev_total)"/>
+                    <t t-set="onClick" t-value="() => this.openPipeline()"/>
+                </t>
+            </div>
+            <div class="col-6 col-lg-3">
+                <t t-call="dentistclinic.Dashboard.Kpi">
+                    <t t-set="label" t-value="'Ortalama ilk yanıt'"/>
+                    <t t-set="value" t-value="fmtHours(d.response.avg_hours)"/>
+                    <t t-set="hint" t-value="'Medyan ' + fmtHours(d.response.median_hours) + ' · ' + d.response.measured + ' lead ölçüldü'"/>
+                </t>
+            </div>
+            <div class="col-6 col-lg-3">
+                <t t-call="dentistclinic.Dashboard.Kpi">
+                    <t t-set="label" t-value="'24 saatte yanıtlanan'"/>
+                    <t t-set="value" t-value="d.response.within_24_pct + '%'"/>
+                    <t t-set="hint" t-value="'Son ' + d.lookback_days + ' gün'"/>
+                </t>
+            </div>
+            <div class="col-6 col-lg-3">
+                <t t-call="dentistclinic.Dashboard.Kpi">
+                    <t t-set="label" t-value="'Bekleyen yeni talep'"/>
+                    <t t-set="value" t-value="d.stale.count"/>
+                    <t t-set="tone" t-value="d.stale.count ? 'danger' : 'success'"/>
+                    <t t-set="icon" t-value="d.stale.count ? 'fa-exclamation-triangle' : 'fa-check-circle'"/>
+                    <t t-set="hint" t-value="d.stale.hours + ' saatten uzun süredir Yeni Talep aşamasında'"/>
+                    <t t-set="onClick" t-value="() => this.openStaleLeads()"/>
+                </t>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between">
+                <span>Form kaynağına göre lead ve dönüşüm</span>
+                <span class="text-muted small">Dönüşüm: son <t t-esc="d.lookback_days"/> günde gelen lead'lerden Tamamlandı'ya ulaşanlar</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 o_dc_table">
+                    <thead>
+                        <tr>
+                            <th>Form</th>
+                            <th style="width: 32%">Bu ay</th>
+                            <th class="text-end">Geçen ay</th>
+                            <th class="text-end">Değişim</th>
+                            <th class="text-end">Son 90 gün</th>
+                            <th class="text-end">Kazanılan</th>
+                            <th class="text-end">Dönüşüm</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="d.sources" t-as="row" t-key="row.key">
+                            <tr class="o_dc_clickable" t-on-click="() => this.openFormSource(row.key, row.label)">
+                                <td t-esc="row.label"/>
+                                <td>
+                                    <div class="o_dc_cellbar" t-att-title="row.label + ': ' + row.count">
+                                        <span class="o_dc_inline_bar"><span class="o_dc_bars__fill" t-att-style="'width:' + Math.max(row.width, row.count ? 2 : 0) + '%'"/></span>
+                                        <span class="o_dc_cellbar__value" t-esc="row.count"/>
+                                    </div>
+                                </td>
+                                <td class="text-end" t-esc="row.prev"/>
+                                <td class="text-end text-muted" t-esc="delta(row.count, row.prev)"/>
+                                <td class="text-end" t-esc="row.total_90"/>
+                                <td class="text-end" t-esc="row.won_90"/>
+                                <td class="text-end fw-bold"><t t-esc="row.conversion"/>%</td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header"><i class="fa fa-exclamation-triangle text-danger me-1"/>24 saati geçen yeni talepler</div>
+                    <t t-if="d.stale.rows.length">
+                        <ul class="list-group list-group-flush">
+                            <t t-foreach="d.stale.rows" t-as="row" t-key="row.id">
+                                <li class="list-group-item o_dc_clickable d-flex justify-content-between" t-on-click="() => this.openRecord('crm.lead', row.id)">
+                                    <span><span class="fw-semibold" t-esc="row.name"/><br/><span class="text-muted small" t-esc="row.source"/></span>
+                                    <span class="text-danger small text-nowrap"><t t-esc="fmtHours(row.age_hours)"/> bekliyor</span>
+                                </li>
+                            </t>
+                        </ul>
+                    </t>
+                    <div t-else="" class="card-body text-success small"><i class="fa fa-check-circle me-1"/>Bekleyen yeni talep yok.</div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">Pazarlama verimliliği (bu ay)</div>
+                    <div class="card-body">
+                        <t t-if="d.marketing.has_budget">
+                            <div class="row g-3 text-center">
+                                <div class="col-4"><div class="o_dc_kpi__label">Bütçe</div><div class="fs-5 fw-semibold" t-esc="d.marketing.budget.label"/></div>
+                                <div class="col-4"><div class="o_dc_kpi__label">Lead başına</div><div class="fs-5 fw-semibold" t-esc="d.marketing.cost_per_lead ? d.marketing.cost_per_lead.label : '–'"/><div class="small text-muted"><t t-esc="d.marketing.month_leads"/> lead</div></div>
+                                <div class="col-4"><div class="o_dc_kpi__label">Kazanılan hasta başına</div><div class="fs-5 fw-semibold" t-esc="d.marketing.cost_per_won ? d.marketing.cost_per_won.label : '–'"/><div class="small text-muted"><t t-esc="d.marketing.month_won"/> hasta</div></div>
+                            </div>
+                        </t>
+                        <p t-else="" class="text-muted small mb-0">
+                            <i class="fa fa-info-circle me-1"/>Lead ve hasta başına maliyet için Ayarlar › Diş Kliniği › Pazarlama bölümüne aylık bütçeyi girin.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">Kampanya kaynakları (UTM, son <t t-esc="d.lookback_days"/> gün)</div>
+                    <div class="card-body">
+                        <t t-call="dentistclinic.Dashboard.Bars">
+                            <t t-set="rows" t-value="d.marketing.utm_sources"/>
+                            <t t-set="emptyText" t-value="'Henüz kampanya kaynaklı lead yok. Reklam bağlantılarına ?utm_source=... parametresi ekleyin.'"/>
+                        </t>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">Kampanyalar (son <t t-esc="d.lookback_days"/> gün)</div>
+                    <div class="card-body">
+                        <t t-call="dentistclinic.Dashboard.Bars">
+                            <t t-set="rows" t-value="d.marketing.campaigns"/>
+                            <t t-set="emptyText" t-value="'Henüz kampanya bilgisi taşıyan lead yok (?utm_campaign=...).'"/>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ============================== Satış Hunisi ============================== -->
+    <t t-name="dentistclinic.Dashboard.Funnel">
+        <t t-set="d" t-value="section"/>
+        <div class="row g-3 mb-4">
+            <div class="col-lg-7">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between">
+                        <span>Aşama hunisi</span>
+                        <span class="text-muted small">Son <t t-esc="d.lookback_days"/> günde açılan <t t-esc="d.total"/> fırsat</span>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled mb-0 o_dc_funnel">
+                            <t t-foreach="d.stages" t-as="row" t-key="row.id">
+                                <li class="o_dc_funnel__row" t-att-title="row.label + ': ' + row.count + ' fırsat bu aşamaya ulaştı, şu an ' + row.open_now + ' açık'">
+                                    <span class="o_dc_funnel__label" t-esc="row.label"/>
+                                    <span class="o_dc_funnel__track"><span class="o_dc_bars__fill" t-att-style="'width:' + Math.max(row.width, row.count ? 2 : 0) + '%'"/></span>
+                                    <span class="o_dc_funnel__value" t-esc="row.count"/>
+                                    <span class="o_dc_funnel__rate text-muted"><t t-if="row.step_rate !== null"><t t-esc="row.step_rate"/>%</t></span>
+                                </li>
+                            </t>
+                        </ul>
+                        <p class="text-muted small mt-3 mb-0">Sayı: aşamaya ulaşan fırsatlar. Yüzde: bir önceki aşamadan geçiş oranı.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card h-100">
+                    <div class="card-header">Kayıp nedenleri</div>
+                    <div class="card-body">
+                        <t t-call="dentistclinic.Dashboard.Bars">
+                            <t t-set="rows" t-value="d.lost_reasons"/>
+                            <t t-set="emptyText" t-value="'Son 90 günde kaybedilen fırsat yok.'"/>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="fa fa-hourglass-half text-warning me-1"/>Takılan fırsatlar (<t t-esc="d.stuck.days"/>+ gün aynı aşamada)</span>
+                        <span class="badge text-bg-warning" t-esc="d.stuck.count"/>
+                    </div>
+                    <div class="card-body">
+                        <t t-call="dentistclinic.Dashboard.Bars">
+                            <t t-set="rows" t-value="d.stuck.by_stage"/>
+                            <t t-set="emptyText" t-value="'Takılan fırsat yok.'"/>
+                        </t>
+                    </div>
+                    <ul t-if="d.stuck.rows.length" class="list-group list-group-flush">
+                        <t t-foreach="d.stuck.rows" t-as="row" t-key="row.id">
+                            <li class="list-group-item o_dc_clickable d-flex justify-content-between" t-on-click="() => this.openRecord('crm.lead', row.id)">
+                                <span><span class="fw-semibold" t-esc="row.name"/><br/><span class="text-muted small"><t t-esc="row.stage"/> · <t t-esc="row.user or 'Atanmamış'"/></span></span>
+                                <span class="small text-nowrap"><t t-esc="row.idle_days"/> gün</span>
+                            </li>
+                        </t>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">Temsilci performansı (son <t t-esc="d.lookback_days"/> gün)</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0 o_dc_table">
+                            <thead><tr><th>Temsilci</th><th class="text-end">Fırsat</th><th class="text-end">Açık</th><th class="text-end">Kazanılan</th><th class="text-end">Kaybedilen</th><th class="text-end">Kazanma oranı</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="d.users" t-as="row" t-key="row.label">
+                                    <tr>
+                                        <td t-esc="row.label"/>
+                                        <td class="text-end" t-esc="row.total"/>
+                                        <td class="text-end" t-esc="row.open"/>
+                                        <td class="text-end" t-esc="row.won"/>
+                                        <td class="text-end" t-esc="row.lost"/>
+                                        <td class="text-end fw-bold"><t t-esc="row.win_rate"/>%</td>
+                                    </tr>
+                                </t>
+                                <tr t-if="!d.users.length"><td colspan="6" class="text-muted small">Henüz veri yok.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- =========================== Gelir ve Teklifler =========================== -->
+    <t t-name="dentistclinic.Dashboard.Revenue">
+        <t t-set="d" t-value="section"/>
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <t t-call="dentistclinic.Dashboard.Kpi">
+                    <t t-set="label" t-value="'Bu ay hazırlanan teklif'"/>
+                    <t t-set="value" t-value="d.sent.amount.label"/>
+                    <t t-set="hint" t-value="d.sent.count + ' tedavi planı'"/>
+                    <t t-set="onClick" t-value="() => this.openTreatmentPlans()"/>
+                </t>
+            </div>
+            <div class="col-6 col-lg-3">
+                <t t-call="dentistclinic.Dashboard.Kpi">
+                    <t t-set="label" t-value="'Bu ay onaylanan'"/>
+                    <t t-set="value" t-value="d.confirmed.amount.label"/>
+                    <t t-set="hint" t-value="d.confirmed.count + ' tedavi planı'"/>
+                </t>
+            </div>
+            <div class="col-6 col-lg-3">
+                <t t-call="dentistclinic.Dashboard.Kpi">
+                    <t t-set="label" t-value="'Beklenen gelir'"/>
+                    <t t-set="value" t-value="d.expected.amount.label"/>
+                    <t t-set="hint" t-value="d.expected.count + ' onaylı / devam eden plan'"/>
+                </t>
+            </div>
+            <div class="col-6 col-lg-3">
+                <t t-call="dentistclinic.Dashboard.Kpi">
+                    <t t-set="label" t-value="'Ortalama tedavi planı'"/>
+                    <t t-set="value" t-value="d.avg_plan.label"/>
+                    <t t-set="hint" t-value="'Son 12 ay, ' + d.avg_plan_count + ' plan'"/>
+                </t>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="card h-100">
+                    <div class="card-header">Tedavi türüne göre tutar (son 12 ay)</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0 o_dc_table">
+                            <thead><tr><th>Tedavi türü</th><th style="width: 34%">Toplam</th><th class="text-end">Kalem</th><th class="text-end">Ortalama</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="d.by_type" t-as="row" t-key="row.label">
+                                    <tr>
+                                        <td t-esc="row.label"/>
+                                        <td><div class="o_dc_cellbar" t-att-title="row.label + ': ' + row.total.label"><span class="o_dc_inline_bar"><span class="o_dc_bars__fill" t-att-style="'width:' + Math.max(row.width, 2) + '%'"/></span><span class="o_dc_cellbar__value" t-esc="row.total.label"/></div></td>
+                                        <td class="text-end" t-esc="row.lines"/>
+                                        <td class="text-end" t-esc="row.avg.label"/>
+                                    </tr>
+                                </t>
+                                <tr t-if="!d.by_type.length"><td colspan="4" class="text-muted small">Henüz tedavi kalemi yok.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card h-100">
+                    <div class="card-header">Tahsilat (bu ay)</div>
+                    <div class="card-body">
+                        <t t-if="d.collections">
+                            <div class="d-flex justify-content-between mb-1"><span>Faturalanan</span><span class="fw-semibold" t-esc="d.collections.invoiced.label"/></div>
+                            <div class="d-flex justify-content-between mb-2"><span>Tahsil edilen</span><span class="fw-semibold" t-esc="d.collections.paid.label"/></div>
+                            <div class="o_dc_progress" t-att-title="'Tahsilat oranı: ' + d.collections.paid_pct + '%'">
+                                <span class="o_dc_bars__fill" t-att-style="'width:' + d.collections.paid_pct + '%'"/>
+                            </div>
+                            <div class="small text-muted mt-1">Tahsilat oranı %<t t-esc="d.collections.paid_pct"/></div>
+                            <hr/>
+                            <div class="d-flex justify-content-between"><span>Açık alacak (tüm dönemler)</span><span class="fw-semibold" t-esc="d.collections.outstanding.label"/></div>
+                            <div class="small text-muted"><t t-esc="d.collections.outstanding_count"/> ödenmemiş fatura</div>
+                        </t>
+                        <p t-else="" class="text-muted small mb-0">Muhasebe modülü kullanılmıyor.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p class="text-muted small mt-3 mb-0">Tutarlar <t t-esc="d.currency"/> cinsine bugünkü kurla çevrilmiştir.</p>
+    </t>
+
+    <!-- ============================= Sağlık Turizmi ============================= -->
+    <t t-name="dentistclinic.Dashboard.Tourism">
+        <t t-set="d" t-value="section"/>
+        <div class="row g-3 mb-4">
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">Lead'lerin ülkeleri (son <t t-esc="d.lookback_days"/> gün)</div>
+                    <div class="card-body"><t t-call="dentistclinic.Dashboard.Bars"><t t-set="rows" t-value="d.lead_countries"/></t></div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">Hastaların ülkeleri (son 12 ay, tedavi planı olan)</div>
+                    <div class="card-body"><t t-call="dentistclinic.Dashboard.Bars"><t t-set="rows" t-value="d.patient_countries"/></t></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">Yaklaşan gelişler (14 gün)</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 o_dc_table">
+                    <thead><tr><th>Varış</th><th>Hasta</th><th>Ülke</th><th>Otel</th><th class="text-center">Transfer</th><th class="text-center">Tercüman</th></tr></thead>
+                    <tbody>
+                        <t t-foreach="d.arrivals" t-as="row" t-key="row.id">
+                            <tr class="o_dc_clickable" t-on-click="() => this.openRecord('dental.travel.info', row.id)">
+                                <td class="text-nowrap fw-semibold" t-esc="row.arrival"/>
+                                <td t-esc="row.patient"/>
+                                <td t-esc="row.country"/>
+                                <td t-esc="row.hotel"/>
+                                <td class="text-center"><i t-if="row.transfer" class="fa fa-check text-success" title="Gerekiyor"/></td>
+                                <td class="text-center"><i t-if="row.translator" class="fa fa-check text-success" title="Gerekiyor"/></td>
+                            </tr>
+                        </t>
+                        <tr t-if="!d.arrivals.length"><td colspan="6" class="text-muted small">Önümüzdeki 14 günde planlanmış geliş yok.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">Dental Event performansı (son 6 ay ve yaklaşan)</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0 o_dc_table">
+                            <thead><tr><th>Etkinlik</th><th class="text-end">Başvuru</th><th class="text-end">Katılan</th><th class="text-end">Tedaviye dönen</th><th class="text-end">Dönüşüm</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="d.events" t-as="row" t-key="row.id">
+                                    <tr class="o_dc_clickable" t-on-click="() => this.openRecord('dental.event', row.id)">
+                                        <td><span class="fw-semibold" t-esc="row.label"/><br/><span class="text-muted small"><t t-esc="row.date"/> · <t t-esc="row.city"/></span></td>
+                                        <td class="text-end" t-esc="row.requests"/>
+                                        <td class="text-end" t-esc="row.attended"/>
+                                        <td class="text-end" t-esc="row.converted"/>
+                                        <td class="text-end fw-bold"><t t-esc="row.conversion"/>%</td>
+                                    </tr>
+                                </t>
+                                <tr t-if="!d.events.length"><td colspan="5" class="text-muted small">Etkinlik yok.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">Acente performansı</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0 o_dc_table">
+                            <thead><tr><th>Acente</th><th class="text-end">Hasta</th><th class="text-end">Gelir</th><th class="text-end">Komisyon</th><th class="text-end">Ödenecek</th></tr></thead>
+                            <tbody>
+                                <t t-foreach="d.agencies" t-as="row" t-key="row.label">
+                                    <tr>
+                                        <td t-esc="row.label"/>
+                                        <td class="text-end" t-esc="row.patients"/>
+                                        <td class="text-end" t-esc="row.revenue.label"/>
+                                        <td class="text-end" t-esc="row.commission.label"/>
+                                        <td class="text-end fw-bold" t-esc="row.pending.label"/>
+                                    </tr>
+                                </t>
+                                <tr t-if="!d.agencies.length"><td colspan="5" class="text-muted small">Henüz komisyon kaydı yok.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ============================ Online Görüşmeler ============================ -->
+    <t t-name="dentistclinic.Dashboard.Consultations">
+        <t t-set="d" t-value="section"/>
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-4">
+                <t t-call="dentistclinic.Dashboard.Kpi">
+                    <t t-set="label" t-value="'Onay bekleyen talep'"/>
+                    <t t-set="value" t-value="d.pending"/>
+                    <t t-set="tone" t-value="d.pending ? 'warning' : ''"/>
+                    <t t-set="icon" t-value="d.pending ? 'fa-clock-o' : ''"/>
+                    <t t-set="onClick" t-value="() => this.openConsultations()"/>
+                </t>
+            </div>
+            <div class="col-6 col-lg-4">
+                <t t-call="dentistclinic.Dashboard.Kpi">
+                    <t t-set="label" t-value="'Görüşmeden tedaviye dönüşüm'"/>
+                    <t t-set="value" t-value="d.conversion + '%'"/>
+                    <t t-set="hint" t-value="d.converted + ' / ' + d.done_180 + ' tamamlanan görüşme (son 6 ay)'"/>
+                </t>
+            </div>
+            <div class="col-12 col-lg-4">
+                <t t-call="dentistclinic.Dashboard.Kpi">
+                    <t t-set="label" t-value="'Önümüzdeki 7 gün'"/>
+                    <t t-set="value" t-value="d.upcoming.length + ' görüşme'"/>
+                </t>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">Önümüzdeki 7 günün görüşmeleri</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 o_dc_table">
+                    <thead><tr><th>Zaman</th><th>Hasta</th><th>Tür</th><th>Dil</th><th>Hekim</th><th>Durum</th></tr></thead>
+                    <tbody>
+                        <t t-foreach="d.upcoming" t-as="row" t-key="row.id">
+                            <tr class="o_dc_clickable" t-on-click="() => this.openRecord('dental.online.consultation', row.id)">
+                                <td class="text-nowrap fw-semibold" t-esc="row.when"/>
+                                <td t-esc="row.patient"/>
+                                <td t-esc="row.type"/>
+                                <td t-esc="row.language"/>
+                                <td t-esc="row.doctor"/>
+                                <td><span t-attf-class="badge #{row.pending ? 'text-bg-warning' : 'text-bg-success'}"><i t-attf-class="fa #{row.pending ? 'fa-clock-o' : 'fa-check'} me-1"/><t t-esc="row.state"/></span></td>
+                            </tr>
+                        </t>
+                        <tr t-if="!d.upcoming.length"><td colspan="6" class="text-muted small">Önümüzdeki 7 günde görüşme yok.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">Görüşme türü (son <t t-esc="d.lookback_days"/> gün)</div>
+                    <div class="card-body"><t t-call="dentistclinic.Dashboard.Bars"><t t-set="rows" t-value="d.by_type"/></t></div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">Dil dağılımı (son <t t-esc="d.lookback_days"/> gün)</div>
+                    <div class="card-body"><t t-call="dentistclinic.Dashboard.Bars"><t t-set="rows" t-value="d.by_language"/></t></div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- ============================ Klinik Verimliliği ============================ -->
+    <t t-name="dentistclinic.Dashboard.Efficiency">
+        <t t-set="d" t-value="section"/>
+        <div class="row g-3 mb-4">
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">Randevu doluluk oranı (önümüzdeki <t t-esc="d.occupancy_days"/> gün)</div>
+                    <div class="card-body">
+                        <t t-call="dentistclinic.Dashboard.Bars">
+                            <t t-set="rows" t-value="d.occupancy"/>
+                            <t t-set="suffix" t-value="'%'"/>
+                            <t t-set="emptyText" t-value="'Online randevuya açık hekim yok.'"/>
+                        </t>
+                        <p class="text-muted small mt-3 mb-0">Dolu randevu / (dolu + boş <t t-esc="d.slot_duration"/> dk slot), hekimin çalışma takvimine göre.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">Hatırlatmanın gelmeme oranına etkisi (son <t t-esc="d.lookback_days"/> gün)</div>
+                    <div class="card-body">
+                        <t t-call="dentistclinic.Dashboard.Bars">
+                            <t t-set="rows" t-value="d.reminders"/>
+                            <t t-set="suffix" t-value="'%'"/>
+                        </t>
+                        <ul class="list-unstyled small text-muted mt-3 mb-0">
+                            <t t-foreach="d.reminders" t-as="row" t-key="row.label">
+                                <li><t t-esc="row.label"/>: <t t-esc="row.no_show"/> gelmeyen / <t t-esc="row.total"/> randevu</li>
+                            </t>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Haftalık gelmeme oranı (son 8 hafta)</div>
+            <div class="card-body">
+                <div class="o_dc_columns" role="img" aria-label="Haftalık gelmeme oranı">
+                    <t t-foreach="d.weeks" t-as="row" t-key="row.label">
+                        <div class="o_dc_columns__col" t-att-title="row.label + ' haftası: %' + row.count + ' (' + row.no_show + ' / ' + row.total + ')'">
+                            <span class="o_dc_columns__value"><t t-esc="row.count"/>%</span>
+                            <span class="o_dc_columns__bar"><span class="o_dc_columns__fill" t-att-style="'height:' + Math.max(row.height, row.count ? 3 : 0) + '%'"/></span>
+                            <span class="o_dc_columns__label" t-esc="row.label"/>
+                        </div>
+                    </t>
+                </div>
+                <details class="mt-3">
+                    <summary class="small text-muted">Tablo olarak göster</summary>
+                    <table class="table table-sm mt-2 mb-0 o_dc_table">
+                        <thead><tr><th>Hafta</th><th class="text-end">Randevu</th><th class="text-end">Gelmeyen</th><th class="text-end">Oran</th></tr></thead>
+                        <tbody>
+                            <t t-foreach="d.weeks" t-as="row" t-key="row.label">
+                                <tr><td t-esc="row.label"/><td class="text-end" t-esc="row.total"/><td class="text-end" t-esc="row.no_show"/><td class="text-end"><t t-esc="row.count"/>%</td></tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </details>
+            </div>
         </div>
     </t>
 </templates>

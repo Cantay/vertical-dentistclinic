@@ -29,6 +29,12 @@ class ResConfigSettings(models.TransientModel):
     dentistclinic_slot_duration = fields.Integer(
         related='company_id.dentistclinic_slot_duration', readonly=False,
         string='Online Randevu Süresi (dk)')
+    # Stored as a system parameter, not on res.company: a new res.company
+    # column breaks "Upgrade" from the Apps screen (company is read before
+    # the column exists).
+    dentistclinic_marketing_budget = fields.Float(
+        string='Aylık Pazarlama Bütçesi', config_parameter='dentistclinic.marketing_budget',
+        help='Şirket para biriminde aylık reklam/pazarlama harcaması.')
     dentistclinic_whatsapp_gateway_id = fields.Many2one(
         'mail.gateway', string='WhatsApp Gateway',
         domain=[('gateway_type', '=', 'whatsapp')],

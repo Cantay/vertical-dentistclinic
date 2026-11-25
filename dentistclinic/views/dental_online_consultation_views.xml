@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_dental_online_consultation_list" model="ir.ui.view">
+        <field name="name">dental.online.consultation.list</field>
+        <field name="model">dental.online.consultation</field>
+        <field name="arch" type="xml">
+            <list string="Online Görüşme Talepleri" decoration-info="state == 'pending'" decoration-success="state == 'confirmed'">
+                <field name="name"/>
+                <field name="request_type"/>
+                <field name="patient_id"/>
+                <field name="requested_start"/>
+                <field name="preferred_language"/>
+                <field name="doctor_id"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_dental_online_consultation_form" model="ir.ui.view">
+        <field name="name">dental.online.consultation.form</field>
+        <field name="model">dental.online.consultation</field>
+        <field name="arch" type="xml">
+            <form string="Online Görüşme Talebi">
+                <header>
+                    <button name="action_confirm" type="object" string="Ön Görüşmeyi Onayla" class="btn-primary" invisible="state != 'pending' or request_type != 'preliminary'"/>
+                    <button name="action_confirm" type="object" string="Onayla ve Görüşme Bağlantısı Oluştur" class="btn-primary" invisible="state != 'pending' or request_type != 'doctor'"/>
+                    <button name="action_done" type="object" string="Tamamlandı" invisible="state != 'confirmed'"/>
+                    <button name="action_cancel" type="object" string="İptal Et" invisible="state in ('cancelled', 'done')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,confirmed,done,cancelled"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="patient_id"/>
+                            <field name="request_type"/>
+                            <field name="phone"/>
+                            <field name="email"/>
+                            <field name="country_id"/>
+                            <field name="preferred_language"/>
+                        </group>
+                        <group>
+                            <field name="company_id"/>
+                            <field name="requested_start"/>
+                            <field name="requested_stop"/>
+                            <field name="timezone"/>
+                            <field name="doctor_id" required="state == 'confirmed' and request_type == 'doctor'" invisible="request_type == 'preliminary'"/>
+                            <field name="appointment_id" readonly="1"/>
+                            <field name="meeting_url" widget="url" readonly="1"/>
+                            <field name="crm_lead_id" invisible="not crm_lead_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Hasta Dosyaları"><field name="attachment_ids" widget="many2many_binary" readonly="1"/></page>
+                        <page string="Notlar"><field name="notes"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_dental_online_consultation" model="ir.actions.act_window">
+        <field name="name">Online Görüşme Talepleri</field>
+        <field name="res_model">dental.online.consultation</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

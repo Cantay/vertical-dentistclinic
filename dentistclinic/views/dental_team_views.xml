@@ -115,6 +115,11 @@
                                 <group>
                                     <field name="dental_website_published"/>
                                     <field name="dental_website_show_contact"/>
+                                    <field name="dental_website_show_location"/>
+                                    <field name="dental_website_location"
+                                           invisible="not dental_website_show_location"
+                                           required="dental_website_show_location"
+                                           placeholder="Örn. Antalya, İstanbul / Türkiye"/>
                                     <field name="dental_website_sequence"/>
                                     <field name="dental_website_separator_after"/>
                                     <field name="dental_website_separator_heading"

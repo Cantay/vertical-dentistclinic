@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UTM source per website form, so CRM reports show where each lead came from. -->
+<odoo noupdate="1">
+    <record id="utm_source_form_online_consultation" model="utm.source"><field name="name">Web · Online Görüşme Formu</field></record>
+    <record id="utm_source_form_booking" model="utm.source"><field name="name">Web · Online Randevu Formu</field></record>
+    <record id="utm_source_form_event_request" model="utm.source"><field name="name">Web · Dental Event Başvurusu</field></record>
+    <record id="utm_source_form_quick_assessment" model="utm.source"><field name="name">Web · Hızlı Değerlendirme Formu</field></record>
+    <record id="utm_source_form_assessment" model="utm.source"><field name="name">Web · Ön Değerlendirme Formu</field></record>
+    <record id="utm_source_form_contact" model="utm.source"><field name="name">Web · İletişim Formu</field></record>
+    <record id="utm_source_form_website_form" model="utm.source"><field name="name">Web · Diğer Web Formu</field></record>
+</odoo>

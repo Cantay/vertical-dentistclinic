@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- CRM lead: quick quote + patient history in the button box -->
+    <record id="view_crm_lead_form_dental_quotes" model="ir.ui.view">
+        <field name="name">crm.lead.form.dental.quotes</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">35</field>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_dental_quick_quote" type="object" string="Hızlı Teklif"
+                        icon="fa-calculator" class="btn-primary" data-hotkey="shift+q"
+                        groups="dentistclinic.group_dentistclinic_user"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_dental_quotes" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                        invisible="not dental_quote_count">
+                    <field name="dental_quote_count" widget="statinfo" string="Tedavi Teklifi"/>
+                </button>
+                <button name="action_view_dental_plans" type="object" class="oe_stat_button" icon="fa-medkit"
+                        invisible="not dental_plan_count">
+                    <field name="dental_plan_count" widget="statinfo" string="Tedavi Planı"/>
+                </button>
+                <button name="action_view_dental_sales" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                        invisible="not dental_sale_count">
+                    <field name="dental_sale_count" widget="statinfo" string="Satış"/>
+                </button>
+                <button name="action_view_dental_invoices" type="object" class="oe_stat_button" icon="fa-file-invoice-dollar"
+                        invisible="not dental_invoice_count">
+                    <field name="dental_invoice_count" widget="statinfo" string="Fatura"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Treatment plan: version number, older versions, revise from the quick price screen -->
+    <record id="view_dental_treatment_plan_form_versions" model="ir.ui.view">
+        <field name="name">dental.treatment.plan.form.versions</field>
+        <field name="model">dental.treatment.plan</field>
+        <field name="inherit_id" ref="view_dental_treatment_plan_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_confirm']" position="before">
+                <button name="action_open_quick_price_revision" type="object" string="Revize Et"
+                        icon="fa-calculator" invisible="state not in ('quote', 'draft') or quote_superseded"
+                        help="Hızlı Teklif ekranında açar; kaydedince aynı teklif numarasıyla yeni sürüm oluşur."/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <field name="quote_root_id" invisible="1"/>
+            </xpath>
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_view_quote_versions" type="object" class="oe_stat_button" icon="fa-history"
+                            invisible="quote_version_count &lt; 2">
+                        <field name="quote_version_count" widget="statinfo" string="Sürüm"/>
+                    </button>
+                </div>
+                <widget name="web_ribbon" title="Eski sürüm" bg_color="text-bg-secondary" invisible="not quote_superseded"/>
+            </xpath>
+            <xpath expr="//field[@name='crm_lead_id']" position="after">
+                <field name="quote_version" invisible="not quote_root_id"/>
+                <field name="quote_superseded" invisible="not quote_superseded"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_dental_treatment_plan_list_versions" model="ir.ui.view">
+        <field name="name">dental.treatment.plan.list.versions</field>
+        <field name="model">dental.treatment.plan</field>
+        <field name="inherit_id" ref="view_dental_treatment_plan_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="decoration-muted">quote_superseded</attribute>
+            </xpath>
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="quote_version" string="Sürüm" optional="show"/>
+                <field name="quote_superseded" optional="show" widget="boolean"/>
+                <field name="amount_total" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="crm_lead_id" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

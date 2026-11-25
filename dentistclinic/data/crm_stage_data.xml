@@ -5,46 +5,42 @@
         <field name="use_opportunities">True</field>
     </record>
 
+    <!-- One dental pipeline shared by all sales teams (no team_id). Names and
+         Turkish translations are set by crm.stage._dental_setup_pipeline(),
+         which also merges and removes Odoo's default stages. -->
     <record id="crm_stage_health_tourism_lead" model="crm.stage">
-        <field name="name">Lead</field>
+        <field name="name">New request</field>
         <field name="sequence">1</field>
-        <field name="team_id" ref="crm_team_health_tourism"/>
     </record>
-
-    <record id="crm_stage_health_tourism_evaluation" model="crm.stage">
-        <field name="name">Ön Değerlendirme</field>
+    <record id="crm_stage_contacted" model="crm.stage">
+        <field name="name">Contacted</field>
         <field name="sequence">2</field>
-        <field name="team_id" ref="crm_team_health_tourism"/>
     </record>
-
-    <record id="crm_stage_health_tourism_quote_sent" model="crm.stage">
-        <field name="name">Teklif Gönderildi</field>
+    <record id="crm_stage_health_tourism_evaluation" model="crm.stage">
+        <field name="name">Pre-assessment</field>
         <field name="sequence">3</field>
-        <field name="team_id" ref="crm_team_health_tourism"/>
     </record>
-
-    <record id="crm_stage_health_tourism_approved" model="crm.stage">
-        <field name="name">Onaylandı</field>
+    <record id="crm_stage_health_tourism_quote_sent" model="crm.stage">
+        <field name="name">Quote sent</field>
         <field name="sequence">4</field>
-        <field name="team_id" ref="crm_team_health_tourism"/>
     </record>
-
-    <record id="crm_stage_health_tourism_travel_planned" model="crm.stage">
-        <field name="name">Seyahat Planlandı</field>
+    <record id="crm_stage_health_tourism_approved" model="crm.stage">
+        <field name="name">Approved</field>
         <field name="sequence">5</field>
-        <field name="team_id" ref="crm_team_health_tourism"/>
     </record>
-
-    <record id="crm_stage_health_tourism_in_clinic" model="crm.stage">
-        <field name="name">Klinikte</field>
+    <record id="crm_stage_health_tourism_travel_planned" model="crm.stage">
+        <field name="name">Travel planned</field>
         <field name="sequence">6</field>
-        <field name="team_id" ref="crm_team_health_tourism"/>
+    </record>
+    <record id="crm_stage_health_tourism_in_clinic" model="crm.stage">
+        <field name="name">In clinic</field>
+        <field name="sequence">7</field>
+    </record>
+    <record id="crm_stage_health_tourism_completed" model="crm.stage">
+        <field name="name">Completed</field>
+        <field name="sequence">8</field>
+        <field name="is_won">True</field>
     </record>
 
-    <record id="crm_stage_health_tourism_completed" model="crm.stage">
-        <field name="name">Tamamlandı</field>
-        <field name="sequence">7</field>
-        <field name="is_won">True</field>
-        <field name="team_id" ref="crm_team_health_tourism"/>
-    </record>
+    <function model="crm.stage" name="_dental_setup_pipeline"/>
 </odoo>

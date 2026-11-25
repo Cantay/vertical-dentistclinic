@@ -1,0 +1,461 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Temperature: a 4-step tint of the brand colour plus the word. -->
+    <t t-name="dentistclinic.CrmWorkspace.Priority">
+        <span t-attf-class="o_dcw_temp o_dcw_temp--#{lead.priority}" t-att-title="'Öncelik: ' + lead.priority_label">
+            <span class="o_dcw_temp__mark" aria-hidden="true"/><t t-esc="lead.priority_label"/>
+        </span>
+    </t>
+
+    <t t-name="dentistclinic.CrmWorkspace.Activity">
+        <span t-attf-class="o_dcw_next o_dcw_next--#{lead.activity ? lead.activity.state : 'none'}"
+              t-att-title="lead.activity ? lead.activity.type + (lead.activity.summary ? ': ' + lead.activity.summary : '') : ''">
+            <t t-if="lead.activity">
+                <i t-if="lead.activity.state === 'overdue'" class="fa fa-exclamation-circle" aria-hidden="true"/>
+                <span class="o_dcw_next__type" t-esc="lead.activity.type"/>
+                <span t-esc="activityText(lead.activity)"/>
+            </t>
+            <t t-else="">Planlı aktivite yok</t>
+        </span>
+    </t>
+
+    <!-- Quick actions: quiet text-coloured icons, labelled by title. -->
+    <t t-name="dentistclinic.CrmWorkspace.Actions">
+        <div class="o_dcw_actions" t-on-click.stop="">
+            <button type="button" class="o_dcw_iconbtn o_dcw_iconbtn--focus" title="Odakla" t-on-click="() => this.focusLead(lead.id)"><i class="fa fa-thumb-tack"/></button>
+            <button type="button" class="o_dcw_iconbtn" title="Müşteri 360°" t-on-click="() => this.focusLead(lead.id, true)"><i class="fa fa-user-o"/></button>
+            <button type="button" class="o_dcw_iconbtn" title="Aktivite planla" t-on-click="() => this.scheduleActivity(lead.id)"><i class="fa fa-calendar-plus-o"/></button>
+            <a t-if="lead.phone" class="o_dcw_iconbtn o_dcw_iconbtn--tel" t-att-href="'tel:' + lead.phone" title="Ara"><i class="fa fa-phone"/></a>
+            <a t-if="lead.phone" class="o_dcw_iconbtn" t-att-href="whatsappUrl(lead.phone)" target="_blank" rel="noopener" title="WhatsApp"><i class="fa fa-whatsapp"/></a>
+            <a t-if="lead.email" class="o_dcw_iconbtn o_dcw_iconbtn--mail" t-att-href="'mailto:' + lead.email" title="E-posta"><i class="fa fa-envelope-o"/></a>
+            <t t-if="!lead.won and !lead.lost">
+                <button type="button" class="o_dcw_iconbtn" title="Kazanıldı" t-on-click="() => this.markWon(lead.id)"><i class="fa fa-check"/></button>
+                <button type="button" class="o_dcw_iconbtn" title="Kaybedildi" t-on-click="() => this.markLost(lead.id)"><i class="fa fa-times"/></button>
+            </t>
+            <button type="button" class="o_dcw_iconbtn" title="Detayı aç" t-on-click="() => this.openLead(lead.id)"><i class="fa fa-arrow-right"/></button>
+        </div>
+    </t>
+
+    <t t-name="dentistclinic.CrmWorkspace.Card">
+        <article t-attf-class="o_dcw_card o_dcw_s#{lead.color} o_dcw_hue#{hueFor(lead.stage_id)} #{state.focusId === lead.id ? 'is-focus' : ''} #{state.dragId === lead.id ? 'is-dragging' : ''}"
+                 draggable="true" t-on-dragstart="(ev) => this.onDragStart(ev, lead)" t-on-dragend="() => this.onDragEnd()"
+                 t-on-click="() => this.focusLead(lead.id)" t-on-dblclick="() => this.openLead(lead.id)">
+            <div class="o_dcw_card__top">
+                <t t-call="dentistclinic.CrmWorkspace.Priority"/>
+                <span t-if="lead.amount_label" class="o_dcw_card__amount" t-esc="lead.amount_label"/>
+            </div>
+            <h4 class="o_dcw_card__title" t-esc="lead.name"/>
+            <div class="o_dcw_card__who">
+                <t t-esc="[lead.company, lead.person].filter((v) => v).join(' · ')"/>
+            </div>
+            <div t-if="lead.country or lead.source or lead.tourism" class="o_dcw_card__meta">
+                <t t-esc="[lead.country, lead.source, lead.tourism ? 'Sağlık turizmi' : ''].filter((v) => v).join(' · ')"/>
+            </div>
+            <p t-if="lead.description" class="o_dcw_card__desc" t-esc="lead.description"/>
+            <div class="o_dcw_card__foot">
+                <t t-call="dentistclinic.CrmWorkspace.Activity"/>
+                <span class="o_dcw_avatar" t-att-title="lead.user or 'Atanmamış'" t-esc="lead.user ? initials(lead.user) : '–'"/>
+            </div>
+            <t t-call="dentistclinic.CrmWorkspace.Actions"/>
+        </article>
+    </t>
+
+    <!-- KPI strip: one bordered row, hairline dividers, numbers carry the weight. -->
+    <t t-name="dentistclinic.CrmWorkspace.Kpis">
+        <t t-set="k" t-value="state.data.kpis"/>
+        <div class="o_dcw_kpis">
+            <div class="o_dcw_kpi"><span class="o_dcw_kpi__label">Açık fırsat değeri</span><span class="o_dcw_kpi__value" t-esc="k.pipeline.value"/><span class="o_dcw_kpi__hint"><t t-esc="k.pipeline.count"/> fırsat · ort. <t t-esc="k.avg_deal"/></span></div>
+            <div class="o_dcw_kpi"><span class="o_dcw_kpi__label">Ağırlıklı değer</span><span class="o_dcw_kpi__value" t-esc="k.weighted.value"/><span class="o_dcw_kpi__hint">Tutar × kazanma olasılığı</span></div>
+            <div class="o_dcw_kpi"><span class="o_dcw_kpi__label">Bu ay kazanılan</span><span class="o_dcw_kpi__value" t-esc="k.won_month.value"/><span class="o_dcw_kpi__hint"><t t-esc="k.won_month.count"/> fırsat</span></div>
+            <div class="o_dcw_kpi"><span class="o_dcw_kpi__label">Dönüşüm oranı</span><span class="o_dcw_kpi__value"><t t-esc="k.conversion"/>%</span><span class="o_dcw_kpi__hint">Son 90 gün · <t t-esc="k.conversion_base"/> sonuçlanan</span></div>
+            <button type="button" t-attf-class="o_dcw_kpi o_dcw_kpi--link #{k.overdue ? 'is-alert' : ''}" t-on-click="() => this.toggleFilter('overdue')">
+                <span class="o_dcw_kpi__label">Geciken aktivite</span>
+                <span class="o_dcw_kpi__value"><i t-if="k.overdue" class="fa fa-exclamation-circle me-1" aria-hidden="true"/><t t-esc="k.overdue"/></span>
+                <span class="o_dcw_kpi__hint">Bugün <t t-esc="k.today"/> · Bu hafta yeni <t t-esc="k.new_week"/></span>
+            </button>
+        </div>
+    </t>
+
+    <t t-name="dentistclinic.CrmWorkspace.FilterGroup">
+        <div class="o_dcw_side__title" t-esc="title"/>
+        <t t-foreach="quickFilters.filter((f) => keys.includes(f.key))" t-as="f" t-key="f.key">
+            <button type="button" t-attf-class="o_dcw_filter #{state.filters.includes(f.key) ? 'is-active' : ''}"
+                    t-att-aria-pressed="state.filters.includes(f.key) ? 'true' : 'false'" t-on-click="() => this.toggleFilter(f.key)">
+                <span t-esc="f.label"/><span class="o_dcw_filter__count" t-esc="countFor(f.key)"/>
+            </button>
+        </t>
+    </t>
+
+    <t t-name="dentistclinic.CrmWorkspace">
+        <div class="o_dcw">
+            <!-- ======================= Left navigation ======================= -->
+            <aside class="o_dcw_side">
+                <div class="o_dcw_brand">
+                    <span class="o_dcw_brand__kicker">CRM</span>
+                    <span class="o_dcw_brand__name">Çalışma Alanı</span>
+                </div>
+                <nav class="o_dcw_nav" aria-label="CRM bölümleri">
+                    <t t-foreach="nav" t-as="item" t-key="item.key">
+                        <button type="button" t-attf-class="o_dcw_nav__item #{state.section === item.key ? 'is-active' : ''}" t-on-click="() => this.setSection(item.key)">
+                            <i t-attf-class="fa #{item.icon}" aria-hidden="true"/><span t-esc="item.label"/>
+                            <span t-if="item.key === 'activities' and state.data and state.data.kpis.overdue" class="o_dcw_nav__count is-alert" t-att-title="state.data.kpis.overdue + ' geciken aktivite'" t-esc="state.data.kpis.overdue"/>
+                            <span t-if="item.key === 'pipeline' and state.data" class="o_dcw_nav__count" t-esc="state.data.total"/>
+                        </button>
+                    </t>
+                </nav>
+
+                <t t-call="dentistclinic.CrmWorkspace.FilterGroup"><t t-set="title" t-value="'Öncelik'"/><t t-set="keys" t-value="['first', 'hot', 'warm', 'cold']"/></t>
+                <t t-call="dentistclinic.CrmWorkspace.FilterGroup"><t t-set="title" t-value="'Takip'"/><t t-set="keys" t-value="['mine', 'overdue', 'today', 'no_activity', 'unassigned']"/></t>
+                <t t-call="dentistclinic.CrmWorkspace.FilterGroup"><t t-set="title" t-value="'Kaynak'"/><t t-set="keys" t-value="['this_month', 'web', 'tourism']"/></t>
+
+                <!-- Focused record -->
+                <div class="o_dcw_side__title">Odaklanılan kayıt</div>
+                <t t-set="lead" t-value="focus"/>
+                <section t-if="lead" t-attf-class="o_dcw_focus o_dcw_s#{lead.color}">
+                    <div class="o_dcw_focus__stage"><span class="o_dcw_stagemark"/><t t-esc="lead.stage"/></div>
+                    <h3 class="o_dcw_focus__title" t-esc="lead.name"/>
+                    <div class="o_dcw_focus__amount" t-esc="lead.amount_label or 'Tutar girilmemiş'"/>
+                    <dl class="o_dcw_focus__facts">
+                        <t t-if="lead.person"><dt>Kişi</dt><dd t-esc="lead.person"/></t>
+                        <t t-if="lead.phone"><dt>Telefon</dt><dd t-esc="lead.phone"/></t>
+                        <dt>Sonraki adım</dt><dd><t t-call="dentistclinic.CrmWorkspace.Activity"/></dd>
+                    </dl>
+                    <div class="o_dcw_focus__prio" role="group" aria-label="Öncelik">
+                        <t t-foreach="priorities" t-as="p" t-key="p.value">
+                            <button type="button" t-attf-class="#{lead.priority === p.key ? 'is-active' : ''}" t-att-title="p.label" t-att-aria-pressed="lead.priority === p.key ? 'true' : 'false'" t-on-click="() => this.setPriority(lead.id, p.value)" t-esc="p.short"/>
+                        </t>
+                    </div>
+                    <t t-call="dentistclinic.CrmWorkspace.Actions"/>
+                    <button type="button" class="o_dcw_btn o_dcw_btn--ghost w-100 mt-2" t-on-click="() => this.focusLead(lead.id, true)">Müşteri 360° görünümü</button>
+                </section>
+                <p t-else="" class="o_dcw_muted small px-2">Bir kayda tıklayarak buraya sabitleyin.</p>
+            </aside>
+
+            <!-- ============================ Main ============================ -->
+            <main class="o_dcw_main">
+                <div class="o_dcw_toolbar">
+                    <div class="o_dcw_search">
+                        <i class="fa fa-search o_dcw_search__icon" aria-hidden="true"/>
+                        <input type="search" class="o_dcw_search__input" t-att-value="state.search" t-att-placeholder="currentSearchField.placeholder"
+                               t-on-input="onSearchInput" t-on-keydown="onSearchKeydown" aria-label="Ara"/>
+                        <select class="o_dcw_search__field" t-on-change="onSearchFieldChange" aria-label="Arama alanı">
+                            <t t-foreach="searchFields" t-as="sf" t-key="sf.key">
+                                <option t-att-value="sf.key" t-att-selected="state.searchField === sf.key" t-esc="sf.label"/>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="o_dcw_tabs" role="group" aria-label="Kayıt durumu">
+                        <t t-foreach="showOptions" t-as="o" t-key="o.key">
+                            <button type="button" t-attf-class="#{state.show === o.key ? 'is-active' : ''}" t-on-click="() => this.setShow(o.key)" t-esc="o.label"/>
+                        </t>
+                    </div>
+                    <div class="o_dcw_tabs" role="group" aria-label="Görünüm">
+                        <button type="button" t-attf-class="#{state.section === 'pipeline' and state.view === 'kanban' ? 'is-active' : ''}" t-on-click="() => this.setView('kanban')">Kanban</button>
+                        <button type="button" t-attf-class="#{state.section === 'pipeline' and state.view === 'list' ? 'is-active' : ''}" t-on-click="() => this.setView('list')">Liste</button>
+                    </div>
+                    <button type="button" class="o_dcw_btn o_dcw_btn--primary" t-on-click="newLead"><i class="fa fa-plus me-2" aria-hidden="true"/>Yeni fırsat</button>
+                </div>
+
+                <div t-if="state.data and (activeFilterCount or state.show !== 'open')" class="o_dcw_active">
+                    <span class="o_dcw_muted"><t t-esc="state.data.total"/> kayıt</span>
+                    <t t-foreach="state.filters" t-as="key" t-key="key">
+                        <button type="button" class="o_dcw_token" t-on-click="() => this.toggleFilter(key)"><t t-esc="quickFilters.find((f) => f.key === key).label"/><i class="fa fa-times" aria-label="Kaldır"/></button>
+                    </t>
+                    <button t-if="state.source" type="button" class="o_dcw_token" t-on-click="() => this.toggleSource(state.source)"><t t-esc="state.data.sources.find((s) => s.key === state.source).label"/><i class="fa fa-times" aria-label="Kaldır"/></button>
+                    <span t-if="state.search" class="o_dcw_token o_dcw_token--static">“<t t-esc="state.search"/>”</span>
+                    <button type="button" class="o_dcw_link" t-on-click="clearFilters">Tümünü temizle</button>
+                </div>
+
+                <t t-if="state.loading"><p class="o_dcw_muted p-4">Yükleniyor…</p></t>
+                <t t-else="">
+                    <!-- ======================= Overview ======================= -->
+                    <t t-if="state.section === 'overview'">
+                        <h1 class="o_dcw_h1">Genel bakış</h1>
+                        <t t-call="dentistclinic.CrmWorkspace.Kpis"/>
+                        <div class="o_dcw_grid">
+                            <div>
+                                <section class="o_dcw_panel">
+                                    <header class="o_dcw_panel__head"><h2>Aşamalara göre fırsatlar</h2><button type="button" class="o_dcw_link" t-on-click="() => this.setView('kanban')">Kanban görünümü</button></header>
+                                    <t t-set="maxStage" t-value="state.data.stages.reduce((m, s) => Math.max(m, s.count), 1)"/>
+                                    <ul class="o_dcw_stagebars">
+                                        <t t-foreach="state.data.stages" t-as="stage" t-key="stage.id">
+                                            <li t-attf-class="o_dcw_s#{stage.color}" t-att-title="stage.name + ': ' + stage.count + ' kayıt, ' + stage.amount_label">
+                                                <span class="o_dcw_stagebars__name" t-esc="stage.name"/>
+                                                <span class="o_dcw_stagebars__track"><span class="o_dcw_stagebars__fill" t-att-style="'width:' + Math.max(stage.count * 100 / maxStage, stage.count ? 2 : 0) + '%'"/></span>
+                                                <span class="o_dcw_stagebars__count" t-esc="stage.count"/>
+                                                <span class="o_dcw_stagebars__amount" t-esc="stage.amount_label"/>
+                                            </li>
+                                        </t>
+                                    </ul>
+                                </section>
+                                <section class="o_dcw_panel">
+                                    <header class="o_dcw_panel__head"><h2>Öncelikli fırsatlar</h2></header>
+                                    <t t-set="priorityLeads" t-value="state.data.leads.filter((l) => l.priority === 'first' or l.priority === 'hot').slice(0, 6)"/>
+                                    <table t-if="priorityLeads.length" class="o_dcw_table o_dcw_table--compact">
+                                        <tbody>
+                                            <t t-foreach="priorityLeads" t-as="lead" t-key="lead.id">
+                                                <tr t-on-click="() => this.focusLead(lead.id)">
+                                                    <td><t t-call="dentistclinic.CrmWorkspace.Priority"/></td>
+                                                    <td class="o_dcw_table__strong" t-esc="lead.name"/>
+                                                    <td class="o_dcw_muted" t-esc="lead.stage"/>
+                                                    <td class="text-end o_dcw_num" t-esc="lead.amount_label or '–'"/>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                    <p t-else="" class="o_dcw_muted small mb-0">Sıcak veya ilk öncelikli açık fırsat yok.</p>
+                                </section>
+                            </div>
+                            <div>
+                                <section class="o_dcw_panel">
+                                    <header class="o_dcw_panel__head"><h2>Yaklaşan aktiviteler</h2><button type="button" class="o_dcw_link" t-on-click="() => this.setSection('activities')">Tümü</button></header>
+                                    <t t-call="dentistclinic.CrmWorkspace.ActivityList"><t t-set="rows" t-value="state.data.activities.slice(0, 7)"/></t>
+                                </section>
+                                <section class="o_dcw_panel">
+                                    <header class="o_dcw_panel__head"><h2>Form kaynakları</h2><span class="o_dcw_muted small">Açık kayıtlar</span></header>
+                                    <ul class="o_dcw_sourcelist">
+                                        <t t-foreach="state.data.sources" t-as="src" t-key="src.key">
+                                            <li><button type="button" t-attf-class="#{state.source === src.key ? 'is-active' : ''}" t-on-click="() => this.toggleSource(src.key)">
+                                                <span t-esc="src.label"/><span class="o_dcw_num" t-esc="src.count"/>
+                                            </button></li>
+                                        </t>
+                                    </ul>
+                                </section>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ======================= Pipeline ======================= -->
+                    <t t-elif="state.section === 'pipeline'">
+                        <t t-if="state.view === 'kanban'">
+                            <div class="o_dcw_board">
+                                <t t-foreach="state.data.stages" t-as="stage" t-key="stage.id">
+                                    <section t-attf-class="o_dcw_col o_dcw_s#{stage.color} o_dcw_hue#{stage.hue} #{state.dropStage === stage.id ? 'is-drop' : ''}"
+                                             t-on-dragover="(ev) => this.onDragOver(ev, stage.id)" t-on-drop="(ev) => this.onDrop(ev, stage.id)">
+                                        <header class="o_dcw_col__head">
+                                            <span class="o_dcw_col__name"><span class="o_dcw_huedot" aria-hidden="true"/><t t-esc="stage.name"/></span>
+                                            <span class="o_dcw_col__count" t-esc="stage.count"/>
+                                        </header>
+                                        <div class="o_dcw_col__sum" t-esc="stage.amount_label"/>
+                                        <div class="o_dcw_col__body">
+                                            <t t-foreach="leadsForStage(stage.id)" t-as="lead" t-key="lead.id">
+                                                <t t-call="dentistclinic.CrmWorkspace.Card"/>
+                                            </t>
+                                            <p t-if="!leadsForStage(stage.id).length" class="o_dcw_col__empty">Kayıt yok</p>
+                                        </div>
+                                    </section>
+                                </t>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="o_dcw_panel o_dcw_panel--flush">
+                                <div class="table-responsive">
+                                    <table class="o_dcw_table">
+                                        <thead>
+                                            <tr>
+                                                <t t-foreach="[['name','Fırsat'],['company','Şirket / Kişi'],['stage','Aşama'],['priority','Öncelik'],['amount','Tutar'],['activity','Sonraki adım'],['user','Sorumlu'],['created','Oluşturma']]" t-as="col" t-key="col[0]">
+                                                    <th t-attf-class="o_dcw_sortable #{col[0] === 'amount' ? 'text-end' : ''}" t-on-click="() => this.sortBy(col[0])"
+                                                        t-att-aria-sort="state.sort.key === col[0] ? (state.sort.asc ? 'ascending' : 'descending') : 'none'">
+                                                        <t t-esc="col[1]"/><i t-if="state.sort.key === col[0]" t-attf-class="fa ms-1 #{state.sort.asc ? 'fa-angle-up' : 'fa-angle-down'}"/>
+                                                    </th>
+                                                </t>
+                                                <th><span class="visually-hidden">İşlemler</span></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="sortedLeads" t-as="lead" t-key="lead.id">
+                                                <tr t-attf-class="o_dcw_s#{lead.color} o_dcw_hue#{hueFor(lead.stage_id)} #{state.focusId === lead.id ? 'is-focus' : ''}" t-on-click="() => this.focusLead(lead.id)" t-on-dblclick="() => this.openLead(lead.id)">
+                                                    <td class="o_dcw_table__strong"><t t-esc="lead.name"/><div class="o_dcw_muted small fw-normal" t-if="lead.source" t-esc="lead.source"/></td>
+                                                    <td><div t-esc="lead.company"/><div class="o_dcw_muted small" t-esc="lead.person"/></td>
+                                                    <td><span class="o_dcw_stagelabel o_dcw_stagelabel--hue"><span class="o_dcw_huedot" aria-hidden="true"/><t t-esc="lead.stage"/></span></td>
+                                                    <td><t t-call="dentistclinic.CrmWorkspace.Priority"/></td>
+                                                    <td class="text-end o_dcw_num o_dcw_table__strong" t-esc="lead.amount_label or '–'"/>
+                                                    <td><t t-call="dentistclinic.CrmWorkspace.Activity"/></td>
+                                                    <td class="o_dcw_muted" t-esc="lead.user or '–'"/>
+                                                    <td class="o_dcw_muted o_dcw_num" t-esc="lead.created"/>
+                                                    <td><t t-call="dentistclinic.CrmWorkspace.Actions"/></td>
+                                                </tr>
+                                            </t>
+                                            <tr t-if="!state.data.leads.length"><td colspan="9" class="o_dcw_muted text-center py-5">Bu filtrelerle kayıt bulunamadı.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </t>
+                        <p t-if="state.data.total > state.data.limit" class="o_dcw_muted small mt-2">İlk <t t-esc="state.data.limit"/> kayıt gösteriliyor (toplam <t t-esc="state.data.total"/>). Aramayı veya filtreleri daraltın.</p>
+                    </t>
+
+                    <!-- ======================= Activities ======================= -->
+                    <t t-elif="state.section === 'activities'">
+                        <h1 class="o_dcw_h1">Aktiviteler</h1>
+                        <t t-call="dentistclinic.CrmWorkspace.Kpis"/>
+                        <div class="o_dcw_grid o_dcw_grid--3">
+                            <t t-foreach="[['overdue','Geciken'],['today','Bugün'],['planned','Önümüzdeki 14 gün']]" t-as="grp" t-key="grp[0]">
+                                <section t-attf-class="o_dcw_panel o_dcw_actgroup o_dcw_actgroup--#{grp[0]}">
+                                    <header class="o_dcw_panel__head"><h2><i t-if="grp[0] === 'overdue'" class="fa fa-exclamation-circle me-1" aria-hidden="true"/><t t-esc="grp[1]"/></h2>
+                                        <span class="o_dcw_num o_dcw_muted" t-esc="state.data.activities.filter((a) => a.state === grp[0]).length"/></header>
+                                    <t t-call="dentistclinic.CrmWorkspace.ActivityList"><t t-set="rows" t-value="state.data.activities.filter((a) => a.state === grp[0])"/></t>
+                                </section>
+                            </t>
+                        </div>
+                    </t>
+
+                    <!-- ======================= Customer 360 ======================= -->
+                    <t t-elif="state.section === 'customer'">
+                        <t t-call="dentistclinic.CrmWorkspace.Customer"/>
+                    </t>
+                </t>
+            </main>
+        </div>
+    </t>
+
+    <t t-name="dentistclinic.CrmWorkspace.ActivityList">
+        <ul t-if="rows.length" class="o_dcw_actlist">
+            <t t-foreach="rows" t-as="a" t-key="a.id">
+                <li t-attf-class="o_dcw_actlist__row is-#{a.state}">
+                    <span class="o_dcw_actlist__date o_dcw_num" t-esc="a.state === 'overdue' ? (-a.days) + ' gün gecikti' : a.state === 'today' ? 'Bugün' : a.date"/>
+                    <div class="o_dcw_actlist__body" t-on-click="() => this.openActivityLead(a)">
+                        <div><span class="o_dcw_table__strong" t-esc="a.type"/><span t-if="a.summary" class="o_dcw_muted"> — <t t-esc="a.summary"/></span></div>
+                        <div class="o_dcw_muted small"><t t-esc="a.lead"/><t t-if="a.user"> · <t t-esc="a.user"/></t></div>
+                    </div>
+                    <button type="button" class="o_dcw_iconbtn" title="Tamamlandı olarak işaretle" t-on-click="() => this.markActivityDone(a.id)"><i class="fa fa-check"/></button>
+                </li>
+            </t>
+        </ul>
+        <p t-else="" class="o_dcw_muted small mb-0">Aktivite yok.</p>
+    </t>
+
+    <t t-name="dentistclinic.CrmWorkspace.Customer">
+        <t t-if="state.customerLoading"><p class="o_dcw_muted p-4">Müşteri bilgileri yükleniyor…</p></t>
+        <t t-elif="!state.customer or !state.customer.lead">
+            <div class="o_dcw_panel o_dcw_empty"><p class="mb-0">Müşteri 360° için kanbandan, listeden veya soldaki panelden bir kayıt seçin.</p></div>
+        </t>
+        <t t-else="">
+            <t t-set="c" t-value="state.customer"/>
+            <t t-set="lead" t-value="c.lead"/>
+            <section class="o_dcw_profile">
+                <div class="o_dcw_profile__id">
+                    <img t-if="c.partner" class="o_dcw_profile__avatar" t-att-src="c.partner.avatar" alt=""/>
+                    <span t-else="" class="o_dcw_profile__avatar o_dcw_profile__avatar--initials" t-esc="initials(lead.person or lead.name)"/>
+                    <div class="min-w-0">
+                        <div class="o_dcw_kicker">Müşteri 360°</div>
+                        <h1 class="o_dcw_profile__name" t-esc="c.partner ? c.partner.name : (lead.person or lead.name)"/>
+                        <div class="o_dcw_profile__meta">
+                            <t t-esc="[c.partner and c.partner.company, lead.email, lead.phone, c.partner and [c.partner.city, c.partner.country].filter((v) => v).join(', ')].filter((v) => v).join('   ·   ')"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="o_dcw_profile__tags">
+                    <t t-call="dentistclinic.CrmWorkspace.Priority"/>
+                    <span t-if="c.partner and c.partner.is_patient" class="o_dcw_label">Hasta kaydı var</span>
+                    <span t-if="!c.partner" class="o_dcw_label">Henüz müşteri kaydı yok</span>
+                </div>
+            </section>
+
+            <!-- Stage progress: one brand line, current stage named. -->
+            <t t-set="currentIndex" t-value="c.stages.findIndex((s) => s.id === lead.stage_id)"/>
+            <ol class="o_dcw_progress" aria-label="Fırsat aşaması">
+                <t t-foreach="c.stages" t-as="s" t-key="s.id">
+                    <li t-attf-class="#{s_index &lt;= currentIndex ? 'is-done' : ''} #{s.id === lead.stage_id ? 'is-current' : ''}">
+                        <button type="button" t-att-title="'Aşamayı değiştir: ' + s.name" t-att-aria-current="s.id === lead.stage_id ? 'step' : false"
+                                t-on-click="() => this.setStage(lead.id, s.id)"><span t-esc="s.name"/></button>
+                    </li>
+                </t>
+            </ol>
+
+            <div class="o_dcw_kpis o_dcw_kpis--4">
+                <div class="o_dcw_kpi"><span class="o_dcw_kpi__label">Bu fırsat</span><span class="o_dcw_kpi__value" t-esc="lead.amount_label or '–'"/><span class="o_dcw_kpi__hint">Kazanma olasılığı %<t t-esc="lead.probability"/></span></div>
+                <div class="o_dcw_kpi"><span class="o_dcw_kpi__label">Kazanılan toplam</span><span class="o_dcw_kpi__value" t-esc="c.won_total or '–'"/><span class="o_dcw_kpi__hint"><t t-esc="(c.other_leads or []).length + 1"/> fırsat</span></div>
+                <div class="o_dcw_kpi"><span class="o_dcw_kpi__label">Randevular</span><span class="o_dcw_kpi__value" t-esc="c.appointments ? c.appointments.done : '–'"/><span class="o_dcw_kpi__hint" t-if="c.appointments">gelinen · <t t-esc="c.appointments.no_show"/> gelinmeyen</span></div>
+                <div t-attf-class="o_dcw_kpi #{c.invoices and c.invoices.has_due ? 'is-alert' : ''}"><span class="o_dcw_kpi__label">Faturalanan</span><span class="o_dcw_kpi__value" t-esc="c.invoices ? c.invoices.total : '–'"/><span class="o_dcw_kpi__hint" t-if="c.invoices">Açık bakiye <t t-esc="c.invoices.due"/></span></div>
+            </div>
+
+            <div class="o_dcw_quickbar">
+                <button type="button" class="o_dcw_btn o_dcw_btn--primary" t-on-click="() => this.scheduleActivity(lead.id)">Aktivite planla</button>
+                <button type="button" class="o_dcw_btn" t-on-click="() => this.createTreatmentPlan(lead.id)">Tedavi planı</button>
+                <a t-if="lead.phone" class="o_dcw_btn" t-att-href="'tel:' + lead.phone">Ara</a>
+                <a t-if="lead.phone" class="o_dcw_btn" t-att-href="whatsappUrl(lead.phone)" target="_blank" rel="noopener">WhatsApp</a>
+                <a t-if="lead.email" class="o_dcw_btn" t-att-href="'mailto:' + lead.email">E-posta</a>
+                <span class="o_dcw_quickbar__sep"/>
+                <t t-if="!lead.won and !lead.lost">
+                    <button type="button" class="o_dcw_btn" t-on-click="() => this.markWon(lead.id)">Kazanıldı</button>
+                    <button type="button" class="o_dcw_btn" t-on-click="() => this.markLost(lead.id)">Kaybedildi</button>
+                </t>
+                <button type="button" class="o_dcw_link" t-on-click="() => this.openLead(lead.id)">Fırsatı aç <i class="fa fa-arrow-right ms-1" aria-hidden="true"/></button>
+            </div>
+
+            <div class="o_dcw_grid">
+                <div>
+                    <section class="o_dcw_panel">
+                        <header class="o_dcw_panel__head"><h2>Aktiviteler</h2></header>
+                        <t t-call="dentistclinic.CrmWorkspace.ActivityList"><t t-set="rows" t-value="c.activities"/></t>
+                    </section>
+                    <section class="o_dcw_panel">
+                        <header class="o_dcw_panel__head"><h2>Yazışmalar ve notlar</h2></header>
+                        <ol t-if="c.messages.length" class="o_dcw_timeline">
+                            <t t-foreach="c.messages" t-as="m" t-key="m.id">
+                                <li>
+                                    <div class="o_dcw_timeline__meta"><span class="o_dcw_table__strong" t-esc="m.author"/><span class="o_dcw_muted"> · <t t-esc="m.date"/><t t-if="m.note"> · İç not</t></span></div>
+                                    <p class="mb-0" t-esc="m.body"/>
+                                </li>
+                            </t>
+                        </ol>
+                        <p t-else="" class="o_dcw_muted small mb-0">Henüz yazışma yok.</p>
+                    </section>
+                    <section t-if="lead.description" class="o_dcw_panel">
+                        <header class="o_dcw_panel__head"><h2>Açıklama</h2></header>
+                        <p class="mb-0" t-esc="lead.description"/>
+                    </section>
+                </div>
+                <div>
+                    <section class="o_dcw_panel">
+                        <header class="o_dcw_panel__head"><h2>Tedavi planları</h2></header>
+                        <table t-if="c.plans and c.plans.length" class="o_dcw_table o_dcw_table--compact">
+                            <tbody>
+                                <t t-foreach="c.plans" t-as="p" t-key="p.id">
+                                    <tr t-on-click="() => this.openRecord('dental.treatment.plan', p.id)">
+                                        <td><span class="o_dcw_table__strong" t-esc="p.name"/><div class="o_dcw_muted small o_dcw_num" t-esc="p.date"/></td>
+                                        <td class="o_dcw_muted" t-esc="p.state"/>
+                                        <td class="text-end o_dcw_num o_dcw_table__strong" t-esc="p.amount"/>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <p t-else="" class="o_dcw_muted small mb-0">Tedavi planı yok.</p>
+                    </section>
+                    <section class="o_dcw_panel">
+                        <header class="o_dcw_panel__head"><h2>Randevular ve görüşmeler</h2></header>
+                        <table t-if="(c.appointments and c.appointments.upcoming.length) or (c.consultations and c.consultations.length)" class="o_dcw_table o_dcw_table--compact">
+                            <tbody>
+                                <t t-foreach="(c.appointments ? c.appointments.upcoming : [])" t-as="a" t-key="'a' + a.id">
+                                    <tr t-on-click="() => this.openRecord('dental.appointment', a.id)">
+                                        <td class="o_dcw_num o_dcw_table__strong" t-esc="a.when"/><td>Randevu<div class="o_dcw_muted small" t-esc="a.doctor"/></td><td class="o_dcw_muted text-end" t-esc="a.state"/>
+                                    </tr>
+                                </t>
+                                <t t-foreach="(c.consultations or [])" t-as="o" t-key="'c' + o.id">
+                                    <tr t-on-click="() => this.openRecord('dental.online.consultation', o.id)">
+                                        <td class="o_dcw_num o_dcw_table__strong" t-esc="o.when"/><td t-esc="o.type"/><td class="o_dcw_muted text-end" t-esc="o.state"/>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <p t-else="" class="o_dcw_muted small mb-0">Planlanmış randevu veya görüşme yok.</p>
+                    </section>
+                    <section t-if="c.other_leads and c.other_leads.length" class="o_dcw_panel">
+                        <header class="o_dcw_panel__head"><h2>Diğer fırsatlar</h2></header>
+                        <table class="o_dcw_table o_dcw_table--compact">
+                            <tbody>
+                                <t t-foreach="c.other_leads" t-as="lead" t-key="lead.id">
+                                    <tr t-on-click="() => this.focusLead(lead.id, true)">
+                                        <td class="o_dcw_table__strong" t-esc="lead.name"/><td class="o_dcw_muted" t-esc="lead.stage"/><td class="text-end o_dcw_num" t-esc="lead.amount_label or '–'"/>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </section>
+                </div>
+            </div>
+        </t>
+    </t>
+</templates>

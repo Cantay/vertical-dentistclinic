@@ -132,6 +132,7 @@ class DentalQuickPrice(models.AbstractModel):
             'dentition': ticket.get('dentition') or 'permanent',
             'quote_valid_until': fields.Date.context_today(self) + timedelta(
                 days=company.dentistclinic_quote_validity_days or 30),
+            **self._plan_extra_vals(ticket),
             'line_ids': [(0, 0, {
                 'procedure_id': line['procedure_id'],
                 'tooth_number': line.get('tooth_number') or False,
@@ -141,6 +142,10 @@ class DentalQuickPrice(models.AbstractModel):
             }) for line in lines],
         })
         return self._plan_card(plan)
+
+    def _plan_extra_vals(self, ticket):
+        """Extra treatment plan values for a ticket (hook)."""
+        return {}
 
     def _plan_card(self, plan):
         return {

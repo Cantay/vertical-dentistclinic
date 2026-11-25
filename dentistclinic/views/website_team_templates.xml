@@ -20,6 +20,10 @@
                     <img t-att-src="'/our-team/photo/%s?v=%s' % (member.id, member.write_date.strftime('%Y%m%d%H%M%S'))" t-att-alt="member.name" loading="lazy"/>
                 </div>
                 <div class="dental-team-card__body">
+                    <p t-if="member.dental_website_show_location and member.dental_website_location" class="dental-team-card__location">
+                        <i class="fa fa-map-marker" aria-hidden="true"/>
+                        <span t-out="member.dental_website_location"/>
+                    </p>
                     <p t-if="member.dental_short_bio" class="dental-team-card__description" t-out="member.dental_short_bio"/>
                     <t t-call="dentistclinic.team_member_languages"/>
                 </div>
@@ -70,6 +74,10 @@
                                     <img t-att-src="'/our-team/photo/%s?v=%s' % (member.id, member.write_date.strftime('%Y%m%d%H%M%S'))" t-att-alt="member.name"/>
                                 </div>
                                 <ul class="list-unstyled mt-4 dental-team-profile__facts">
+                                    <li t-if="member.dental_website_show_location and member.dental_website_location" class="dental-team-card__location">
+                                        <i class="fa fa-map-marker" aria-hidden="true"/>
+                                        <strong>Location / Area:</strong> <span t-out="member.dental_website_location"/>
+                                    </li>
                                     <li t-if="member.dental_experience_years">
                                         <strong>Experience:</strong> <t t-out="member.dental_experience_years"/> years
                                     </li>

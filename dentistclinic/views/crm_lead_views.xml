@@ -28,4 +28,330 @@
             'default_team_id': ref('crm_team_health_tourism'),
         }"/>
     </record>
+    <!-- Website form source: visible on every lead / opportunity -->
+    <record id="view_crm_lead_form_dental_source" model="ir.ui.view">
+        <field name="name">crm.lead.form.dental.source</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_dental_form_record" type="object" class="oe_stat_button"
+                        icon="fa-wpforms"
+                        invisible="dental_form_source not in ('online_consultation', 'booking', 'event_request')">
+                    <span>Form Kaydı</span>
+                </button>
+            </xpath>
+            <xpath expr="//div[field[@name='lead_properties']]" position="before">
+                <group invisible="not dental_form_source">
+                    <group>
+                        <field name="dental_form_source" readonly="1" widget="badge"/>
+                    </group>
+                    <group>
+                        <field name="dental_form_page" readonly="1" invisible="not dental_form_page"/>
+                    </group>
+                </group>
+            </xpath>
+            <xpath expr="//page[@name='internal_notes']" position="before">
+                <page string="Form Verisi" name="dental_form_data" invisible="not dental_form_data">
+                    <div class="text-muted small mb-2">
+                        <i class="fa fa-wpforms me-1" title="Form"/>
+                        Hastanın web formunda gönderdiği bilgiler (değiştirilemez kayıt).
+                    </div>
+                    <field name="dental_form_data" nolabel="1" readonly="1"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Healthcare intake: patient profile, treatment request, medical pre-information, travel -->
+    <record id="view_crm_lead_form_dental_health" model="ir.ui.view">
+        <field name="name">crm.lead.form.dental.health</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="after">
+                <div class="alert alert-danger d-flex align-items-center gap-2 mb-2" role="alert"
+                     invisible="dental_urgency != 'urgent'">
+                    <i class="fa fa-exclamation-circle" title="Acil"/>
+                    <span><strong>Acil talep:</strong> hasta ağrı veya şişlik bildiriyor; aynı gün dönüş yapın.</span>
+                </div>
+                <div class="alert alert-warning d-flex align-items-center gap-2 mb-2" role="alert"
+                     groups="dentistclinic.group_dentistclinic_user" invisible="not dental_medical_risk">
+                    <i class="fa fa-heartbeat" title="Tıbbi uyarı"/>
+                    <span><strong>Tıbbi uyarı:</strong> <field name="dental_medical_risk" class="d-inline" readonly="1"/></span>
+                </div>
+                <div class="alert alert-info d-flex align-items-center gap-2 mb-2" role="status"
+                     invisible="dental_health_data_consent or not id">
+                    <i class="fa fa-shield" title="KVKK"/>
+                    <span>Sağlık verisi açık rızası alınmadı. Tıbbi bilgileri kaydetmeden önce hastadan rıza alın.</span>
+                </div>
+            </xpath>
+            <xpath expr="//page[@name='internal_notes']" position="before">
+                <page string="Hasta Profili" name="dental_patient">
+                    <group>
+                        <group string="Kişisel Bilgiler">
+                            <field name="dental_birth_date"/>
+                            <field name="dental_age" invisible="not dental_birth_date"/>
+                            <field name="dental_gender"/>
+                            <field name="dental_nationality_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="lang_id" string="Konuştuğu Dil" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="dental_is_returning"/>
+                        </group>
+                        <group string="İletişim Tercihi">
+                            <field name="dental_contact_channel" widget="radio"/>
+                            <field name="dental_contact_time" placeholder="Örn. hafta içi 18:00 sonrası"/>
+                            <field name="agency_id" string="Yönlendiren Acente" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <group string="KVKK ve Onamlar">
+                        <group>
+                            <field name="dental_kvkk_consent"/>
+                            <field name="dental_health_data_consent"/>
+                        </group>
+                        <group>
+                            <field name="dental_marketing_consent"/>
+                            <field name="dental_consent_date" invisible="not dental_consent_date"/>
+                        </group>
+                    </group>
+                </page>
+                <page string="Tedavi Talebi" name="dental_request">
+                    <group>
+                        <group string="Talep">
+                            <field name="dental_treatment_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   placeholder="İmplant, All-on-4, veneer…"/>
+                            <field name="dental_urgency" widget="radio" options="{'horizontal': true}"/>
+                            <field name="dental_pain_level" widget="radio" options="{'horizontal': true}"/>
+                        </group>
+                        <group string="Ağız Durumu">
+                            <field name="dental_missing_teeth" placeholder="Örn. üst çene dişsiz, 36-37 eksik"/>
+                            <field name="dental_prosthesis_status"/>
+                            <field name="dental_imaging"/>
+                            <field name="dental_imaging_date" invisible="dental_imaging in (False, 'none', 'photos')"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Şikayet / Talep Özeti">
+                            <field name="dental_complaint" nolabel="1" colspan="2"
+                                   placeholder="Hastanın kendi ifadesiyle şikayeti ve beklentisi…"/>
+                        </group>
+                        <group string="Önceki Tedaviler">
+                            <field name="dental_previous_treatment" nolabel="1" colspan="2"
+                                   placeholder="Daha önce yapılan implant, kanal, protez…"/>
+                        </group>
+                    </group>
+                    <group string="Ticari Bilgiler">
+                        <group>
+                            <field name="dental_budget"/>
+                            <field name="dental_insurance"/>
+                        </group>
+                        <group>
+                            <field name="dental_decision_factors" placeholder="Fiyat, süre, hekim, garanti…"/>
+                        </group>
+                    </group>
+                </page>
+                <page string="Tıbbi Ön Bilgi" name="dental_medical" groups="dentistclinic.group_dentistclinic_user">
+                    <div class="text-muted small mb-3">
+                        <i class="fa fa-lock me-1" title="Özel nitelikli veri"/>
+                        Özel nitelikli kişisel veri. Yalnızca klinik personeli görür; kesin anamnez klinikte hekim tarafından alınır.
+                    </div>
+                    <group>
+                        <group string="Sistemik Durum">
+                            <field name="dental_med_diabetes"/>
+                            <field name="dental_med_cardiac"/>
+                            <field name="dental_med_anticoagulant"/>
+                            <field name="dental_med_bisphosphonate"/>
+                            <field name="dental_med_radiotherapy"/>
+                        </group>
+                        <group string="Diğer">
+                            <field name="dental_med_infectious"/>
+                            <field name="dental_med_pregnant"/>
+                            <field name="dental_med_smoker"/>
+                            <field name="dental_med_bruxism"/>
+                            <field name="dental_med_anxiety"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Alerjiler">
+                            <field name="dental_allergies" nolabel="1" colspan="2" placeholder="İlaç, lateks, lokal anestezi…"/>
+                        </group>
+                        <group string="Kullandığı İlaçlar">
+                            <field name="dental_medications" nolabel="1" colspan="2" placeholder="İlaç adı ve dozu"/>
+                        </group>
+                    </group>
+                    <group string="Diğer Sağlık Notları">
+                        <field name="dental_medical_notes" nolabel="1" colspan="2"/>
+                    </group>
+                </page>
+                <page string="Seyahat Planı" name="dental_travel">
+                    <group>
+                        <group string="Tarihler">
+                            <field name="dental_travel_from"/>
+                            <field name="dental_travel_to"/>
+                            <field name="dental_travel_flexible"/>
+                            <field name="dental_departure_city"/>
+                        </group>
+                        <group string="Hizmetler">
+                            <field name="dental_companions"/>
+                            <field name="dental_needs_accommodation"/>
+                            <field name="dental_needs_transfer"/>
+                            <field name="dental_needs_translator"/>
+                        </group>
+                    </group>
+                    <group string="Seyahat Notları">
+                        <field name="dental_travel_notes" nolabel="1" colspan="2"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Online consultation lead: go to the request to assign the dentist -->
+    <record id="view_crm_lead_form_dental_consultation" model="ir.ui.view">
+        <field name="name">crm.lead.form.dental.consultation</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="dental_consultation_id" invisible="1"/>
+                <field name="dental_consultation_needs_doctor" invisible="1"/>
+                <button name="action_open_dental_consultation" type="object" string="Hekim Ata"
+                        icon="fa-user-md" class="btn-primary"
+                        invisible="not dental_consultation_needs_doctor"/>
+                <button name="action_open_dental_consultation" type="object" string="Online Görüşme"
+                        icon="fa-video-camera"
+                        invisible="not dental_consultation_id or dental_consultation_needs_doctor"/>
+                <button name="action_dental_plan_consultation" type="object" string="Görüntülü Görüşme Planla"
+                        icon="fa-video-camera" invisible="dental_consultation_id or not id"
+                        groups="dentistclinic.group_dentistclinic_user"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="after">
+                <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-2" role="alert"
+                     invisible="not dental_consultation_needs_doctor">
+                    <i class="fa fa-user-md" title="Hekim ataması"/>
+                    <span><strong>Online görüşme talebi:</strong> hekim atanmadı ·
+                        <field name="dental_consultation_info" class="d-inline" readonly="1"/></span>
+                    <button name="action_open_dental_consultation" type="object" string="Görüşme formuna git ve hekim ata"
+                            class="btn btn-sm btn-warning ms-auto"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_crm_lead_list_dental_source" model="ir.ui.view">
+        <field name="name">crm.lead.list.dental.source</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_tree_view_leads"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='source_id']" position="before">
+                <field name="dental_form_source" optional="show" widget="badge"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_crm_oppor_list_dental_source" model="ir.ui.view">
+        <field name="name">crm.lead.oppor.list.dental.source</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_tree_view_oppor"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='source_id']" position="before">
+                <field name="dental_form_source" optional="show" widget="badge"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_crm_lead_kanban_dental_source" model="ir.ui.view">
+        <field name="name">crm.lead.kanban.dental.source</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_kanban_view_leads"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field name="dental_form_source" widget="badge" invisible="not dental_form_source"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_crm_oppor_search_dental_source" model="ir.ui.view">
+        <field name="name">crm.lead.oppor.search.dental.source</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_case_opportunities_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='salesperson']" position="before">
+                <filter string="Form Kaynağı" name="group_dental_form_source" context="{'group_by': 'dental_form_source'}"/>
+            </xpath>
+            <xpath expr="//group[@expand='0']" position="before">
+                <filter string="Web Formlarından" name="from_website_forms" domain="[('dental_form_source', '!=', False)]"/>
+                <separator/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_crm_lead_search_dental_source" model="ir.ui.view">
+        <field name="name">crm.lead.lead.search.dental.source</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_case_leads_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='salesperson']" position="before">
+                <filter string="Form Kaynağı" name="group_dental_form_source" context="{'group_by': 'dental_form_source'}"/>
+            </xpath>
+            <xpath expr="//group[@expand='0']" position="before">
+                <filter string="Web Formlarından" name="from_website_forms" domain="[('dental_form_source', '!=', False)]"/>
+                <separator/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Diş Kliniği › CRM Takibi -->
+    <record id="action_dental_crm_pipeline" model="ir.actions.act_window">
+        <field name="name">Satış Süreci</field>
+        <field name="res_model">crm.lead</field>
+        <field name="view_mode">kanban,list,form,calendar,pivot,graph,activity</field>
+        <field name="domain">[('type', '=', 'opportunity')]</field>
+        <field name="search_view_id" ref="crm.view_crm_case_opportunities_filter"/>
+        <field name="context">{'default_type': 'opportunity'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Henüz fırsat yok</p>
+            <p>Web sitesi formlarından gelen talepler burada otomatik olarak listelenir.</p>
+        </field>
+    </record>
+    <record id="action_dental_crm_pipeline_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="crm.crm_case_kanban_view_leads"/>
+        <field name="act_window_id" ref="action_dental_crm_pipeline"/>
+    </record>
+    <record id="action_dental_crm_pipeline_list" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="crm.crm_case_tree_view_oppor"/>
+        <field name="act_window_id" ref="action_dental_crm_pipeline"/>
+    </record>
+
+    <record id="action_dental_crm_leads" model="ir.actions.act_window">
+        <field name="name">Potansiyel Talepler</field>
+        <field name="res_model">crm.lead</field>
+        <field name="view_mode">list,kanban,form,activity</field>
+        <field name="domain">[('type', '=', 'lead')]</field>
+        <field name="search_view_id" ref="crm.view_crm_case_leads_filter"/>
+        <field name="context">{'default_type': 'lead'}</field>
+    </record>
+    <record id="action_dental_crm_leads_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="crm.crm_case_tree_view_leads"/>
+        <field name="act_window_id" ref="action_dental_crm_leads"/>
+    </record>
+
+    <record id="action_dental_crm_form_sources" model="ir.actions.act_window">
+        <field name="name">Form Kaynakları</field>
+        <field name="res_model">crm.lead</field>
+        <field name="view_mode">graph,pivot,list,form</field>
+        <field name="domain">[('dental_form_source', '!=', False)]</field>
+        <field name="context">{'group_by': ['dental_form_source'], 'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">Henüz web formlarından gelen talep yok</p>
+            <p>Her web sitesi formu (online görüşme, randevu, ön değerlendirme, iletişim…) bir CRM kaydı oluşturur; burada kaynağa göre dağılımı görürsünüz.</p>
+        </field>
+    </record>
 </odoo>

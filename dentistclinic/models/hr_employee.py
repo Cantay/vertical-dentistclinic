@@ -76,6 +76,12 @@ class HrEmployee(models.Model):
         string='İletişim Bilgilerini Sitede Göster',
         help='İş e-postası ve iş telefonu profil sayfasında gösterilir. '
              'Kişisel/mobil numara hiçbir zaman sitede gösterilmez.')
+    dental_website_show_location = fields.Boolean(
+        string='Lokasyon / Yetki Alanını Göster',
+        help='İşaretliyse lokasyon veya sorumlu olduğu bölge ekip kartında ve profilinde konum simgesiyle görünür.')
+    dental_website_location = fields.Char(
+        string='Lokasyon / Yetki Alanı', translate=True,
+        help='Örn. Antalya, İstanbul veya Almanya. Sadece gösterme seçeneği açıksa yayınlanır.')
     dental_website_url = fields.Char(string='Profil Sayfası', compute='_compute_dental_website_url')
     dental_website_subtitle = fields.Char(compute='_compute_dental_website_subtitle')
 
@@ -143,6 +149,7 @@ class HrEmployee(models.Model):
             'is_dentist': self.is_dentist,
             'subtitle': self.dental_website_subtitle or '',
             'short_bio': self.dental_short_bio or '',
+            'location': (self.dental_website_location or '') if self.dental_website_show_location else '',
             'experience_years': self.dental_experience_years,
             'languages': self._dental_website_languages(),
             'image_url': '/our-team/photo/%s?v=%s' % (

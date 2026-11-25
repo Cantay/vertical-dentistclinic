@@ -44,6 +44,7 @@ class DentalAppointment(models.Model):
         ('backend', 'Klinik'),
         ('website', 'Web Sitesi'),
     ], string='Kaynak', default='backend', required=True)
+    crm_lead_id = fields.Many2one('crm.lead', string='CRM Kaydı', readonly=True, copy=False, index='btree_not_null')
 
     @api.depends('patient_id', 'start_datetime')
     def _compute_name(self):

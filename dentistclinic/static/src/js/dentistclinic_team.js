@@ -101,6 +101,17 @@ publicWidget.registry.DentistClinicTeam = publicWidget.Widget.extend({
 
         const body = document.createElement("div");
         body.className = "dental-team-card__body";
+        if (member.location) {
+            const location = document.createElement("p");
+            location.className = "dental-team-card__location";
+            const icon = document.createElement("i");
+            icon.className = "fa fa-map-marker";
+            icon.setAttribute("aria-hidden", "true");
+            const label = document.createElement("span");
+            label.textContent = member.location;
+            location.append(icon, label);
+            body.appendChild(location);
+        }
         if (member.short_bio) {
             const bio = document.createElement("p");
             bio.className = "dental-team-card__description";

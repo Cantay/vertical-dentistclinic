@@ -18,7 +18,7 @@
                 <div class="row mb-4">
                     <div class="col-7">
                         <h2 class="mb-1">Tedavi Teklifi</h2>
-                        <div class="text-muted">Teklif no: <span t-field="o.name"/></div>
+                        <div class="text-muted">Teklif no: <span t-esc="o.display_name"/></div>
                     </div>
                     <div class="col-5 text-end">
                         <div><strong t-field="o.patient_id.name"/></div>

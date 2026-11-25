@@ -52,6 +52,7 @@
                             <field name="company_id" groups="base.group_multi_company"/>
                             <field name="treatment_plan_id"/>
                             <field name="source" readonly="1"/>
+                            <field name="crm_lead_id" invisible="not crm_lead_id"/>
                             <field name="reminder_sent"/>
                         </group>
                     </group>

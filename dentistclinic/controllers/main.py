@@ -52,12 +52,40 @@ class DentistClinicOnlineAppointment(http.Controller):
             'source': 'website',
             'notes': appointment_notes,
         })
+        self._dental_appointment_lead(env, appointment, name, phone, email)
 
         return request.make_json_response({
             'success': True,
             'message': request.env._('Your appointment request has been received. Our clinic team will call you shortly.'),
             'appointment_id': appointment.id,
         })
+
+    def _dental_appointment_lead(self, env, appointment, name, phone, email):
+        type_label = dict(appointment._fields['appointment_type'].selection).get(appointment.appointment_type)
+        appointment.crm_lead_id = env['crm.lead']._dental_create_form_lead('booking', {
+            'name': 'Online randevu · %s' % name,
+            'partner_id': appointment.patient_id.id,
+            'contact_name': name,
+            'email_from': email or False,
+            'phone': phone,
+            'company_id': appointment.company_id.id,
+            'description': '\n'.join(filter(None, [
+                'Online randevu talebi: %s' % appointment.name,
+                'Randevu türü: %s' % type_label,
+                appointment.doctor_id and 'Hekim: %s' % appointment.doctor_id.name,
+                appointment.notes,
+            ])),
+            'dental_urgency': 'urgent' if appointment.appointment_type == 'emergency' else 'routine',
+        }, website=request.website, page=request.httprequest.referrer, form_data=[
+            ('Ad soyad', name),
+            ('Telefon', phone),
+            ('E-posta', email),
+            ('Randevu türü', type_label),
+            ('İstenen tarih', request.params.get('preferred_date')),
+            ('Hekim', appointment.doctor_id.name),
+            ('Not', request.params.get('notes')),
+            ('Randevu kaydı', appointment.name),
+        ])
 
     def _get_or_create_patient(self, env, name, phone, email):
         partner = env['res.partner'].search([
@@ -183,6 +211,7 @@ class DentistClinicOnlineAppointment(http.Controller):
             'source': 'website',
             'notes': notes,
         })
+        self._dental_appointment_lead(env, appointment, name, phone, email)
         return request.make_json_response({
             'success': True,
             'message': request.env._('Your appointment request has been received. Our clinic team will contact you to confirm.'),

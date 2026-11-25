@@ -12,7 +12,10 @@ from . import dental_case
 from . import dental_consent
 from . import dental_lab_order
 from . import dental_dashboard
+from . import dental_dashboard_sections
+from . import dental_crm_workspace
 from . import crm_lead
+from . import crm_lead_health
 from . import account_move
 from . import dental_event
 from . import dental_event_request
@@ -20,3 +23,6 @@ from . import ir_http
 from . import res_lang
 from . import product_template
 from . import dental_quick_price
+
+from . import dental_online_consultation
+from . import dental_quote_revision

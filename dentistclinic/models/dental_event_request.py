@@ -63,31 +63,54 @@ class DentalEventRequest(models.Model):
     def action_reopen(self):
         self.write({'state': 'new'})
 
+    def _prepare_crm_lead_vals(self):
+        self.ensure_one()
+        team = self.env.ref('dentistclinic.crm_team_health_tourism', raise_if_not_found=False)
+        interest = dict(TREATMENT_INTERESTS).get(self.treatment_interest, '')
+        return {
+            'name': '%s - %s, %s' % (self.contact_name, self.city, self.country_id.name),
+            'type': 'opportunity',
+            'is_health_tourism': True,
+            'team_id': team.id if team else False,
+            'agency_id': self.agency_id.id,
+            'contact_name': self.contact_name,
+            'email_from': self.email,
+            'phone': self.phone,
+            'country_id': self.country_id.id,
+            'city': self.city,
+            'company_id': self.company_id.id,
+            'description': '\n'.join(filter(None, [
+                'Etkinlik talebi: %s' % self.name,
+                self.event_id and 'Etkinlik: %s (%s)' % (self.event_id.name, self.event_id._website_date_label()),
+                interest and 'İlgilendiği tedavi: %s' % interest,
+                self.notes,
+            ])),
+        }
+
+    def _create_crm_lead(self):
+        self.ensure_one()
+        vals = self._prepare_crm_lead_vals()
+        if self.source == 'website':
+            self.crm_lead_id = self.env['crm.lead']._dental_create_form_lead(
+                'event_request', vals, page='/dental-events', form_data=[
+                    ('Ad soyad', self.contact_name),
+                    ('Telefon', self.phone),
+                    ('E-posta', self.email),
+                    ('Şehir / ülke', ', '.join(filter(None, [self.city, self.country_id.name]))),
+                    ('Etkinlik', self.event_id and '%s (%s)' % (self.event_id.name, self.event_id._website_date_label())),
+                    ('İlgilendiği tedavi', dict(TREATMENT_INTERESTS).get(self.treatment_interest, '')),
+                    ('Not', self.notes),
+                    ('Başvuru kaydı', self.name),
+                ])
+        else:
+            self.crm_lead_id = self.env['crm.lead'].create(vals)
+        if self.crm_lead_id:
+            self.message_post(body=self.env._('CRM fırsatı oluşturuldu: %s', self.crm_lead_id.name))
+
     def action_convert_to_lead(self):
         self.ensure_one()
         if not self.crm_lead_id:
-            team = self.env.ref('dentistclinic.crm_team_health_tourism', raise_if_not_found=False)
-            interest = dict(TREATMENT_INTERESTS).get(self.treatment_interest, '')
-            self.crm_lead_id = self.env['crm.lead'].create({
-                'name': '%s - %s, %s' % (self.contact_name, self.city, self.country_id.name),
-                'type': 'opportunity',
-                'is_health_tourism': True,
-                'team_id': team.id if team else False,
-                'agency_id': self.agency_id.id,
-                'contact_name': self.contact_name,
-                'email_from': self.email,
-                'phone': self.phone,
-                'country_id': self.country_id.id,
-                'city': self.city,
-                'company_id': self.company_id.id,
-                'description': '\n'.join(filter(None, [
-                    'Etkinlik talebi: %s' % self.name,
-                    self.event_id and 'Etkinlik: %s (%s)' % (self.event_id.name, self.event_id._website_date_label()),
-                    interest and 'İlgilendiği tedavi: %s' % interest,
-                    self.notes,
-                ])),
-            })
-            self.message_post(body=self.env._('CRM fırsatı oluşturuldu: %s', self.crm_lead_id.name))
+            self._create_crm_lead()
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'crm.lead',
@@ -106,10 +129,12 @@ class DentalEventRequest(models.Model):
 
     @api.model
     def _create_from_website(self, vals):
-        return self.sudo().create(dict(
+        record = self.sudo().create(dict(
             vals,
             source='website',
             state='new',
             privacy_consent=True,
             privacy_consent_date=fields.Datetime.now(),
         ))
+        record._create_crm_lead()
+        return record

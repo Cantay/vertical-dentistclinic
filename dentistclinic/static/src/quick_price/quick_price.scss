@@ -258,3 +258,8 @@
 @media (max-width: 767.98px) {
     .o_qp__body { grid-template-columns: 1fr; }
 }
+
+// CRM record and quote versions
+.o_qp__lead { display: inline-flex; align-items: center; max-width: 16rem; }
+.o_qp__lead-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o_qp__versions { padding: .5rem .75rem .25rem; }
