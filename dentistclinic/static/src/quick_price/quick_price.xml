@@ -9,12 +9,15 @@
         </div>
     </t>
 
-    <!-- Small tooth for the quote chart (buccal view only). -->
+    <!-- Tooth for the quote chart (buccal view). Press and drag across teeth to select several. -->
     <t t-name="dentistclinic.QuickPriceTooth">
         <t t-set="info" t-value="tooth(number)"/>
-        <button type="button" t-att-class="toothClass(number)" t-att-title="info.label" t-att-aria-label="info.label"
+        <button type="button" t-att-class="toothClass(number)" t-att-title="toothTitle(number)" t-att-aria-label="toothTitle(number)"
                 t-att-aria-pressed="state.selected.includes(number) ? 'true' : 'false'"
-                t-att-style="'--tooth-ratio:' + info.ratio" t-on-click="() => this.toggleTooth(number)">
+                t-att-style="'--tooth-ratio:' + info.ratio"
+                t-on-pointerdown="(ev) => this.onToothPointerDown(ev, number)"
+                t-on-pointerenter="() => this.onToothPointerEnter(number)"
+                t-on-keydown="(ev) => this.onToothKeydown(ev, number)">
             <span t-if="!info.upper" class="o_qp_tooth__num" t-esc="number"/>
             <svg t-att-viewBox="info.viewBox" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
                 <g t-att-transform="info.upper ? '' : 'matrix(1 0 0 -1 0 120)'">
@@ -47,7 +50,10 @@
             <t t-else="">
                 <!-- Top bar: patient + currency -->
                 <header class="o_qp__bar">
-                    <div class="o_qp__title"><i class="fa fa-calculator me-2"/>Hızlı Fiyat</div>
+                    <div class="o_qp__brand">
+                        <span class="o_qp__brand-icon"><i class="fa fa-calculator"/></span>
+                        <span class="o_qp__brand-name">Hızlı Fiyat</span>
+                    </div>
 
                     <div class="o_qp__patient">
                         <t t-if="state.patient">
@@ -58,7 +64,11 @@
                                     <small t-if="state.patient.phone" class="d-block text-muted" t-esc="state.patient.phone"/>
                                 </div>
                                 <span t-if="state.patient.international" class="badge text-bg-info ms-1">Yurt dışı</span>
-                                <button t-if="!state.plan" type="button" class="btn btn-link btn-sm text-muted" t-on-click="clearPatient" title="Hastayı değiştir">
+                                <span t-if="state.history.length" class="badge text-bg-light ms-1" title="Uygulanmış tedavisi olan diş sayısı">
+                                    <i class="fa fa-history me-1"/><t t-esc="state.history.length"/> diş
+                                </span>
+                                <button t-if="!state.plan" type="button" class="btn btn-link btn-sm text-muted" t-on-click="clearPatient"
+                                        title="Hastayı değiştir" aria-label="Hastayı değiştir">
                                     <i class="fa fa-times"/>
                                 </button>
                             </div>
@@ -74,18 +84,20 @@
                         </t>
                         <t t-elif="state.newPatient">
                             <div class="o_qp__newpatient">
-                                <input class="form-control form-control-sm" placeholder="Ad soyad" t-model="state.newPatient.name" autofocus="autofocus"/>
-                                <input class="form-control form-control-sm" placeholder="+90 5XX XXX XX XX" t-model="state.newPatient.phone" inputmode="tel"/>
-                                <button type="button" class="btn btn-sm btn-primary" t-on-click="saveNewPatient">Ekle</button>
-                                <button type="button" class="btn btn-sm btn-link" t-on-click="() => this.state.newPatient = null">Vazgeç</button>
+                                <input class="form-control" placeholder="Ad soyad" aria-label="Ad soyad" t-model="state.newPatient.name" autofocus="autofocus"/>
+                                <input class="form-control" placeholder="+90 5XX XXX XX XX" aria-label="Telefon" t-model="state.newPatient.phone" inputmode="tel"/>
+                                <button type="button" class="btn btn-primary" t-on-click="saveNewPatient">Ekle</button>
+                                <button type="button" class="btn btn-link" t-on-click="() => this.state.newPatient = null">Vazgeç</button>
                             </div>
                         </t>
                         <t t-else="">
                             <div class="o_qp__patient-search">
-                                <i class="fa fa-search"/>
-                                <input class="form-control form-control-sm" placeholder="Hasta ara: ad, telefon…"
-                                       t-att-value="state.patientQuery" t-on-input="onPatientInput"/>
-                                <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" t-on-click="startNewPatient">
+                                <div class="o_qp__field">
+                                    <i class="fa fa-search"/>
+                                    <input class="form-control" placeholder="Hasta ara: ad, telefon" aria-label="Hasta ara"
+                                           t-att-value="state.patientQuery" t-on-input="onPatientInput"/>
+                                </div>
+                                <button type="button" class="btn btn-outline-primary text-nowrap" t-on-click="startNewPatient">
                                     <i class="fa fa-user-plus me-1"/>Yeni hasta
                                 </button>
                                 <ul t-if="state.patientResults.length" class="o_qp__results list-unstyled">
@@ -99,71 +111,117 @@
                         </t>
                     </div>
 
-                    <button t-if="state.lead" type="button" class="btn btn-sm btn-light o_qp__lead" t-on-click="backToLead"
-                            t-att-title="'CRM kaydına dön: ' + state.lead.name">
-                        <i class="fa fa-handshake-o me-1"/><span class="o_qp__lead-name" t-esc="state.lead.name"/>
-                    </button>
-                    <div class="btn-group btn-group-sm o_qp__currency" role="group" aria-label="Para birimi">
-                        <t t-foreach="state.setup.currencies" t-as="c" t-key="c.id">
-                            <button type="button" t-att-class="'btn ' + (state.currencyId === c.id ? 'btn-primary' : 'btn-outline-secondary')"
-                                    t-att-disabled="state.plan" t-on-click="() => this.setCurrency(c.id)" t-esc="c.name"/>
-                        </t>
+                    <div class="o_qp__bar-end">
+                        <button t-if="state.lead" type="button" class="btn btn-light o_qp__lead" t-on-click="backToLead"
+                                t-att-title="'CRM kaydına dön: ' + state.lead.name">
+                            <i class="fa fa-handshake-o me-1"/><span class="o_qp__lead-name" t-esc="state.lead.name"/>
+                        </button>
+                        <div class="o_qp__seg" role="group" aria-label="Para birimi">
+                            <t t-foreach="state.setup.currencies" t-as="c" t-key="c.id">
+                                <button type="button" t-att-class="'o_qp__seg-btn' + (state.currencyId === c.id ? ' is-active' : '')"
+                                        t-att-aria-pressed="state.currencyId === c.id ? 'true' : 'false'"
+                                        t-att-disabled="state.plan" t-on-click="() => this.setCurrency(c.id)" t-esc="c.name"/>
+                            </t>
+                        </div>
+                        <button type="button" class="btn btn-light" t-on-click="newTicket" title="Yeni teklif">
+                            <i class="fa fa-plus me-1"/>Yeni teklif
+                        </button>
                     </div>
-                    <button type="button" class="btn btn-sm btn-light" t-on-click="newTicket" title="Yeni teklif">
-                        <i class="fa fa-plus me-1"/>Yeni
-                    </button>
                 </header>
 
                 <div class="o_qp__body">
+                    <!-- Categories -->
+                    <nav class="o_qp__nav" aria-label="Tedavi kategorileri">
+                        <button type="button" t-att-class="'o_qp__nav-item' + (state.category === 'all' ? ' is-active' : '')"
+                                t-on-click="() => this.state.category = 'all'">
+                            <i class="fa fa-th-large"/>
+                            <span class="o_qp__nav-label">Tümü</span>
+                            <span class="o_qp__nav-count" t-esc="state.catalog.procedures.length"/>
+                        </button>
+                        <t t-foreach="state.catalog.categories" t-as="cat" t-key="cat.id">
+                            <button type="button" t-att-class="'o_qp__nav-item' + (state.category === cat.id ? ' is-active' : '')"
+                                    t-on-click="() => this.state.category = cat.id">
+                                <i t-att-class="'fa ' + categoryIcon(cat)"/>
+                                <span class="o_qp__nav-label" t-esc="cat.name"/>
+                                <span class="o_qp__nav-count" t-esc="categoryCount(cat.id)"/>
+                            </button>
+                        </t>
+                    </nav>
+
                     <!-- Catalogue -->
-                    <section class="o_qp__catalog">
-                        <div class="o_qp__search">
+                    <section class="o_qp__catalog o_qp__card">
+                        <div class="o_qp__field o_qp__search">
                             <i class="fa fa-search"/>
-                            <input t-ref="search" class="form-control" placeholder="Tedavi ara  ( / )" t-model="state.query"
-                                   t-on-keydown="onSearchKeydown"/>
+                            <input t-ref="search" class="form-control" placeholder="Tedavi ara  ( / )" aria-label="Tedavi ara"
+                                   t-model="state.query" t-on-keydown="onSearchKeydown"/>
                         </div>
-                        <div class="o_qp__cats">
-                            <button type="button" t-att-class="'o_qp__cat' + (state.category === 'all' ? ' is-active' : '')"
-                                    t-on-click="() => this.state.category = 'all'">Tümü</button>
-                            <t t-foreach="state.catalog.categories" t-as="cat" t-key="cat.id">
-                                <button type="button" t-att-class="'o_qp__cat' + (state.category === cat.id ? ' is-active' : '')"
-                                        t-on-click="() => this.state.category = cat.id" t-esc="cat.name"/>
-                            </t>
+                        <div class="o_qp__table-head">
+                            <button type="button" class="o_qp__sort" t-on-click="() => this.toggleSort('name')">
+                                Tedavi <i t-att-class="'fa ' + sortIcon('name')"/>
+                            </button>
+                            <button type="button" class="o_qp__sort o_qp__sort--price" t-on-click="() => this.toggleSort('price')">
+                                Fiyat (<t t-esc="currency.name"/>) <i t-att-class="'fa ' + sortIcon('price')"/>
+                            </button>
                         </div>
-                        <div class="o_qp__tiles">
-                            <t t-foreach="visibleProcedures" t-as="p" t-key="p.id">
-                                <button type="button" t-att-class="'o_qp__tile o_qp__tile--' + p.dentition + (procedureAllowed(p) ? '' : ' is-disabled')"
-                                        t-on-click="() => this.addProcedure(p)">
-                                    <span class="o_qp__tile-name" t-esc="p.name"/>
-                                    <span class="o_qp__tile-meta">
-                                        <span t-if="p.per_tooth" class="o_qp__tag" title="Diş bazında"><i class="fa fa-crosshairs"/></span>
-                                        <span t-if="p.dentition === 'primary'" class="o_qp__tag o_qp__tag--primary">Süt</span>
+                        <ul class="o_qp__rows list-unstyled">
+                            <li t-foreach="visibleProcedures" t-as="p" t-key="p.id"
+                                t-att-class="'o_qp__row' + (procedureAllowed(p) ? '' : ' is-disabled') + (state.recent === p.id ? ' is-recent' : '')"
+                                t-on-click="() => this.addProcedure(p)">
+                                <span class="o_qp__row-name">
+                                    <t t-esc="p.name"/>
+                                    <span class="o_qp__row-tags">
+                                        <span t-if="p.per_tooth" class="o_qp__tag" title="Diş bazında: seçili her dişe bir kalem eklenir">
+                                            <i class="fa fa-crosshairs me-1"/>Diş bazında
+                                        </span>
+                                        <span t-if="p.dentition === 'primary'" class="o_qp__tag o_qp__tag--primary">Süt dişi</span>
                                     </span>
-                                    <span class="o_qp__tile-price">
-                                        <t t-if="p.price" t-esc="money(p.price)"/>
-                                        <t t-else="">Fiyat yok</t>
-                                        <small t-if="p.converted" class="o_qp__fx" title="Bu para biriminde fiyat girilmemiş; TRY fiyatı güncel kurla çevrildi.">kurla</small>
-                                    </span>
+                                </span>
+                                <span class="o_qp__row-price">
+                                    <t t-if="p.price" t-esc="money(p.price)"/>
+                                    <span t-else="" class="text-muted">Fiyat yok</span>
+                                    <small t-if="p.converted" class="o_qp__fx" title="Bu para biriminde fiyat girilmemiş; TRY fiyatı güncel kurla çevrildi.">kurla</small>
+                                </span>
+                                <button type="button" class="o_qp__add" t-att-aria-label="p.name + ' ekle'"
+                                        t-on-click.stop="() => this.addProcedure(p)">
+                                    <i class="fa fa-plus"/>
                                 </button>
-                            </t>
-                            <p t-if="!visibleProcedures.length" class="text-muted p-3">Tedavi bulunamadı.</p>
-                        </div>
+                            </li>
+                            <li t-if="!visibleProcedures.length" class="text-muted p-3">Tedavi bulunamadı.</li>
+                        </ul>
                     </section>
 
-                    <!-- Mini chart -->
-                    <section class="o_qp__chart">
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <div class="btn-group btn-group-sm" role="group" aria-label="Dişlenme">
-                                <button type="button" t-att-class="'btn ' + (state.dentition === 'permanent' ? 'btn-primary' : 'btn-outline-secondary')"
+                    <!-- Chart -->
+                    <section class="o_qp__chart o_qp__card">
+                        <div class="o_qp__chart-bar">
+                            <div class="o_qp__seg" role="group" aria-label="Dişlenme">
+                                <button type="button" t-att-class="'o_qp__seg-btn' + (state.dentition === 'permanent' ? ' is-active' : '')"
                                         t-on-click="() => this.setDentition('permanent')">Daimi</button>
-                                <button type="button" t-att-class="'btn ' + (state.dentition === 'primary' ? 'btn-primary' : 'btn-outline-secondary')"
+                                <button type="button" t-att-class="'o_qp__seg-btn' + (state.dentition === 'primary' ? ' is-active' : '')"
                                         t-on-click="() => this.setDentition('primary')">Süt dişleri</button>
                             </div>
-                            <span class="ms-auto small text-muted">
-                                <t t-if="state.selected.length"><strong t-esc="state.selected.length"/> diş seçili ·
-                                    <a href="#" t-on-click.prevent="clearSelection">temizle</a></t>
-                                <t t-else="">Diş seçip tedaviye dokunun</t>
-                            </span>
+                            <div class="o_qp__tools" role="group" aria-label="Diş seçimi">
+                                <button type="button" class="o_qp__tool" t-att-disabled="state.plan" t-on-click="() => this.selectArch('upper')" title="Üst çenenin tamamını seç">
+                                    <i class="fa fa-arrow-up"/><span>Üst</span>
+                                </button>
+                                <button type="button" class="o_qp__tool" t-att-disabled="state.plan" t-on-click="() => this.selectArch('lower')" title="Alt çenenin tamamını seç">
+                                    <i class="fa fa-arrow-down"/><span>Alt</span>
+                                </button>
+                                <button type="button" class="o_qp__tool" t-att-disabled="state.plan" t-on-click="() => this.selectArch('all')" title="Tüm dişleri seç">
+                                    <i class="fa fa-arrows-v"/><span>Tümü</span>
+                                </button>
+                                <button type="button" class="o_qp__tool" t-att-disabled="!state.selected.length" t-on-click="clearSelection"
+                                        title="Seçimi temizle (Esc)" aria-label="Seçimi temizle">
+                                    <i class="fa fa-trash-o"/>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="o_qp__hint">
+                            <t t-if="state.selected.length">
+                                <strong t-esc="state.selected.length"/> diş seçili:
+                                <span class="o_qp__hint-teeth" t-esc="selectedLabel"/>
+                                · şimdi listeden tedaviye dokunun
+                            </t>
+                            <t t-else="">Dişe dokunun ya da basılı tutup birden fazla dişin üzerinden geçin.</t>
                         </div>
                         <div class="o_qp__arches">
                             <div class="o_qp__arch o_qp__arch--upper">
@@ -177,15 +235,28 @@
                                 <t t-foreach="arches.lower[1]" t-as="number" t-key="number"><t t-call="dentistclinic.QuickPriceTooth"/></t>
                             </div>
                         </div>
+                        <ul class="o_qp__legend list-unstyled" aria-label="Lejant">
+                            <li><span class="o_qp__dot"/>Sağlıklı</li>
+                            <li><span class="o_qp__dot is-selected"/>Seçili diş</li>
+                            <li><span class="o_qp__dot is-planned"/>Bu teklifte</li>
+                            <li t-if="state.patient"><span class="o_qp__dot is-treated"/>Tedavi görmüş</li>
+                        </ul>
                     </section>
 
                     <!-- Ticket -->
-                    <aside class="o_qp__ticket">
+                    <aside class="o_qp__ticket o_qp__card">
                         <t t-if="state.step === 'quote'">
                             <div class="o_qp__ticket-head">
-                                <strong>Teklif</strong>
+                                <i class="fa fa-file-text-o o_qp__ticket-icon"/>
+                                <strong class="o_qp__ticket-title">Teklif</strong>
                                 <span t-if="state.plan" class="badge text-bg-success ms-2"><i class="fa fa-check me-1"/><t t-esc="state.plan.name"/></span>
-                                <span class="ms-auto small text-muted" t-if="state.lines.length"><i class="fa fa-clock-o me-1"/><t t-esc="durationLabel"/></span>
+                                <span class="ms-auto small text-muted text-nowrap" t-if="state.lines.length" title="Toplam tahmini süre">
+                                    <i class="fa fa-clock-o me-1"/><t t-esc="durationLabel"/>
+                                </span>
+                                <button type="button" t-att-class="'o_qp__head-btn' + (state.lines.length ? '' : ' ms-auto')" t-att-disabled="!state.lines.length"
+                                        t-on-click="() => this.present()" title="Hastaya ekranda göster" aria-label="Hastaya ekranda göster">
+                                    <i class="fa fa-desktop"/>
+                                </button>
                             </div>
                             <div t-if="state.quotes.length" class="o_qp__versions">
                                 <label class="small text-muted mb-1" for="qp-quote">Önceki teklifler</label>
@@ -200,43 +271,62 @@
                                     <i class="fa fa-code-fork me-1"/>Kaydedince <strong t-esc="state.revise.label"/> için yeni sürüm oluşur; teklif numarası değişmez.
                                 </div>
                             </div>
-                            <ul class="o_qp__lines list-unstyled">
-                                <li t-foreach="state.lines" t-as="line" t-key="line.key" class="o_qp__line">
-                                    <span t-if="line.tooth" t-att-class="'o_qp__tooth-badge' + (isPrimaryTooth(line.tooth) ? ' is-primary' : '')" t-esc="line.tooth"
-                                          t-att-title="isPrimaryTooth(line.tooth) ? 'Süt dişi' : 'Daimi diş'"/>
-                                    <span class="o_qp__line-name">
-                                        <t t-esc="line.name"/>
-                                        <small t-if="line.converted" class="o_qp__fx">kurla</small>
-                                    </span>
-                                    <span class="o_qp__line-disc" title="İndirim %">
-                                        <input type="number" min="0" max="100" step="1" class="form-control form-control-sm"
-                                               t-att-value="line.discount || ''" placeholder="%" t-att-disabled="state.plan"
-                                               t-att-class="line.discount > maxDiscount ? 'is-invalid' : ''"
-                                               t-on-change="(ev) => this.setLineDiscount(line, ev.target.value)"/>
-                                    </span>
-                                    <span class="o_qp__line-price">
-                                        <s t-if="line.discount" class="text-muted small d-block" t-esc="money(line.price)"/>
-                                        <t t-esc="money(lineTotal(line))"/>
-                                    </span>
-                                    <button t-if="!state.plan" type="button" class="btn btn-link btn-sm text-danger p-0 ms-1" title="Kaldır"
-                                            t-on-click="() => this.removeLine(line.key)"><i class="fa fa-times"/></button>
+                            <ul class="o_qp__items list-unstyled">
+                                <li t-foreach="groups" t-as="group" t-key="group.key" class="o_qp__item">
+                                    <span class="o_qp__item-icon"><i t-att-class="'fa ' + group.icon"/></span>
+                                    <div class="o_qp__item-main">
+                                        <div class="o_qp__item-name">
+                                            <t t-esc="group.name"/>
+                                            <span t-if="group.lines.length > 1" class="o_qp__item-qty">× <t t-esc="group.lines.length"/></span>
+                                            <small t-if="group.converted" class="o_qp__fx">kurla</small>
+                                        </div>
+                                        <div t-if="group.teeth.length" class="o_qp__item-teeth">
+                                            <t t-foreach="group.teeth" t-as="t" t-key="t.key">
+                                                <button type="button" t-att-class="'o_qp__tooth-badge' + (isPrimaryTooth(t.tooth) ? ' is-primary' : '')"
+                                                        t-att-disabled="state.plan" t-on-click="() => this.removeLine(t.key)"
+                                                        t-att-title="state.plan ? 'Diş ' + t.tooth : 'Diş ' + t.tooth + ' kalemini kaldır'">
+                                                    <t t-esc="t.tooth"/><i t-if="!state.plan" class="fa fa-times ms-1"/>
+                                                </button>
+                                            </t>
+                                        </div>
+                                        <div class="o_qp__item-disc">
+                                            <label t-att-for="'qp-disc-' + group.key">İndirim %</label>
+                                            <input t-att-id="'qp-disc-' + group.key" type="number" min="0" max="100" step="1"
+                                                   class="form-control form-control-sm" placeholder="0"
+                                                   t-att-value="group.discount || ''" t-att-disabled="state.plan"
+                                                   t-att-class="group.discount > maxDiscount ? 'is-invalid' : ''"
+                                                   t-on-change="(ev) => this.setGroupDiscount(group, ev.target.value)"/>
+                                        </div>
+                                    </div>
+                                    <div class="o_qp__item-price">
+                                        <s t-if="group.discount" class="text-muted small d-block" t-esc="money(group.base)"/>
+                                        <t t-esc="money(group.total)"/>
+                                    </div>
+                                    <button t-if="!state.plan" type="button" class="o_qp__item-remove" title="Kaldır"
+                                            t-att-aria-label="group.name + ' kaldır'" t-on-click="() => this.removeGroup(group)">
+                                        <i class="fa fa-times"/>
+                                    </button>
                                 </li>
                                 <li t-if="!state.lines.length" class="o_qp__empty">
                                     <i class="fa fa-hand-pointer-o fa-2x mb-2"/>
-                                    <div>Teklif boş. Diş seçip soldaki tedavilere dokunun.</div>
+                                    <div>Teklif boş. Diş seçip listeden tedaviye dokunun.</div>
                                 </li>
                             </ul>
                             <div class="o_qp__totals">
                                 <div><span>Ara toplam</span><span t-esc="money(subtotal)"/></div>
                                 <div class="o_qp__gdisc">
                                     <span>Genel indirim</span>
-                                    <span class="d-flex align-items-center gap-2">
-                                        <input type="number" min="0" max="100" step="1" class="form-control form-control-sm" placeholder="%"
+                                    <span class="o_qp__gdisc-input">
+                                        <span class="o_qp__gdisc-unit">%</span>
+                                        <input type="number" min="0" max="100" step="1" class="form-control form-control-sm" placeholder="0" aria-label="Genel indirim yüzdesi"
                                                t-att-value="state.globalDiscount || ''" t-att-disabled="state.plan"
                                                t-att-class="state.globalDiscount > maxDiscount ? 'is-invalid' : ''"
                                                t-on-change="(ev) => this.setGlobalDiscount(ev.target.value)"/>
-                                        <span t-if="globalDiscountAmount">- <t t-esc="money(globalDiscountAmount)"/></span>
                                     </span>
+                                </div>
+                                <div t-if="globalDiscountAmount" class="o_qp__gdisc-amount">
+                                    <span/>
+                                    <span>- <t t-esc="money(globalDiscountAmount)"/></span>
                                 </div>
                                 <div class="o_qp__total"><span>Toplam</span><span t-esc="money(total)"/></div>
                                 <div t-if="discountError" class="o_qp__error"><i class="fa fa-exclamation-triangle me-1"/><t t-esc="discountError"/></div>
@@ -244,56 +334,53 @@
                                 <div t-if="!state.patient and !state.lead and state.lines.length" class="o_qp__note">Plana aktarmak için hasta seçin.</div>
                             </div>
                             <div class="o_qp__actions">
-                                <button type="button" class="btn btn-light" t-att-disabled="!state.lines.length" t-on-click="() => this.present()">
-                                    <i class="fa fa-desktop me-1"/>Ekranda göster
-                                </button>
-                                <button type="button" class="btn btn-light" t-att-disabled="!canSubmit" t-on-click="sendWhatsapp">
-                                    <i class="fa fa-whatsapp me-1"/>WhatsApp
-                                </button>
-                                <button type="button" class="btn btn-light" t-att-disabled="!canSubmit" t-on-click="openPdf">
-                                    <i class="fa fa-file-pdf-o me-1"/>PDF
-                                </button>
                                 <t t-if="state.lead">
                                     <!-- CRM: price first; the appointment comes after the patient accepts. -->
-                                    <button type="button" class="btn btn-light" t-att-disabled="!canSubmit" t-on-click="startBooking">
-                                        <i class="fa fa-calendar-plus-o me-1"/>Randevu al
-                                    </button>
-                                    <button t-if="state.plan" type="button" class="btn btn-secondary" t-on-click="openPlan">
-                                        <i class="fa fa-medkit me-1"/>Planı aç
+                                    <button t-if="state.plan" type="button" class="btn btn-primary o_qp__cta" t-on-click="openPlan">
+                                        <i class="fa fa-medkit me-2"/>Planı aç<i class="fa fa-arrow-right ms-auto"/>
                                     </button>
                                     <button t-else="" type="button" class="btn btn-primary o_qp__cta" t-att-disabled="!canSubmit" t-on-click="saveQuote">
-                                        <i class="fa fa-save me-1"/><t t-esc="state.revise ? 'Yeni sürümü kaydet' : 'Teklifi kaydet'"/>
+                                        <i class="fa fa-save me-2"/><t t-esc="state.revise ? 'Yeni sürümü kaydet' : 'Teklifi kaydet'"/><i class="fa fa-arrow-right ms-auto"/>
                                     </button>
                                 </t>
-                                <t t-else="">
-                                    <button type="button" class="btn btn-secondary" t-att-disabled="!canSubmit" t-on-click="openPlan">
+                                <button t-else="" type="button" class="btn btn-primary o_qp__cta" t-att-disabled="!canSubmit" t-on-click="startBooking">
+                                    <i class="fa fa-calendar-plus-o me-2"/>Randevu al<i class="fa fa-arrow-right ms-auto"/>
+                                </button>
+                                <div class="o_qp__actions-row">
+                                    <button type="button" class="btn btn-outline-secondary" t-att-disabled="!canSubmit" t-on-click="sendWhatsapp">
+                                        <i class="fa fa-whatsapp me-1"/>WhatsApp
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary" t-att-disabled="!canSubmit" t-on-click="openPdf">
+                                        <i class="fa fa-file-pdf-o me-1"/>PDF
+                                    </button>
+                                    <button t-if="state.lead" type="button" class="btn btn-outline-secondary" t-att-disabled="!canSubmit" t-on-click="startBooking">
+                                        <i class="fa fa-calendar-plus-o me-1"/>Randevu
+                                    </button>
+                                    <button t-else="" type="button" class="btn btn-outline-secondary" t-att-disabled="!canSubmit" t-on-click="openPlan">
                                         <i class="fa fa-medkit me-1"/><t t-esc="state.plan ? 'Planı aç' : 'Plana aktar'"/>
                                     </button>
-                                    <button type="button" class="btn btn-primary o_qp__cta" t-att-disabled="!canSubmit" t-on-click="startBooking">
-                                        <i class="fa fa-calendar-plus-o me-1"/>Randevu al
-                                    </button>
-                                </t>
+                                </div>
                             </div>
                         </t>
 
                         <t t-elif="state.step === 'book'">
                             <div class="o_qp__ticket-head">
-                                <button type="button" class="btn btn-link btn-sm p-0 me-2" t-on-click="() => this.state.step = 'quote'"><i class="fa fa-arrow-left"/></button>
-                                <strong>Randevu al</strong>
+                                <button type="button" class="btn btn-link btn-sm p-0 me-2" aria-label="Geri" t-on-click="() => this.state.step = 'quote'"><i class="fa fa-arrow-left"/></button>
+                                <strong class="o_qp__ticket-title">Randevu al</strong>
                                 <span class="ms-auto small text-muted"><i class="fa fa-clock-o me-1"/><t t-esc="durationLabel"/></span>
                             </div>
                             <div class="o_qp__book">
-                                <label class="form-label small mb-1">Hekim</label>
-                                <select class="form-select mb-3" t-on-change="setDoctor">
+                                <label class="form-label small mb-1" for="qp-doctor">Hekim</label>
+                                <select id="qp-doctor" class="form-select mb-3" t-on-change="setDoctor">
                                     <t t-foreach="state.setup.doctors" t-as="d" t-key="d.id">
                                         <option t-att-value="d.id" t-att-selected="d.id === state.doctorId" t-esc="d.name"/>
                                     </t>
                                 </select>
-                                <label class="form-label small mb-1">Gün</label>
+                                <label class="form-label small mb-1" for="qp-day">Gün</label>
                                 <div class="d-flex gap-2 align-items-center mb-1">
-                                    <button type="button" class="btn btn-light btn-sm" t-on-click="() => this.shiftDay(-1)"><i class="fa fa-chevron-left"/></button>
-                                    <input type="date" class="form-control" t-att-value="state.day" t-on-change="setDay"/>
-                                    <button type="button" class="btn btn-light btn-sm" t-on-click="() => this.shiftDay(1)"><i class="fa fa-chevron-right"/></button>
+                                    <button type="button" class="btn btn-light btn-sm" aria-label="Önceki gün" t-on-click="() => this.shiftDay(-1)"><i class="fa fa-chevron-left"/></button>
+                                    <input id="qp-day" type="date" class="form-control" t-att-value="state.day" t-on-change="setDay"/>
+                                    <button type="button" class="btn btn-light btn-sm" aria-label="Sonraki gün" t-on-click="() => this.shiftDay(1)"><i class="fa fa-chevron-right"/></button>
                                 </div>
                                 <div class="small text-muted mb-3 text-capitalize" t-esc="dayLabel"/>
                                 <div class="o_qp__slots">
@@ -329,14 +416,17 @@
 
                 <!-- Patient-facing presentation -->
                 <div t-if="state.presenting" class="o_qp__present" t-on-click="() => this.present(false)">
-                    <div class="o_qp__present-card" t-on-click.stop="() => {}">
-                        <button type="button" class="btn btn-link o_qp__present-close" t-on-click="() => this.present(false)"><i class="fa fa-times fa-lg"/></button>
+                    <div class="o_qp__present-card" role="dialog" aria-label="Tedavi teklifiniz" t-on-click.stop="() => {}">
+                        <button type="button" class="btn btn-link o_qp__present-close" aria-label="Kapat" t-on-click="() => this.present(false)"><i class="fa fa-times fa-lg"/></button>
                         <div class="o_qp__present-title">Tedavi teklifiniz</div>
                         <div t-if="state.patient" class="o_qp__present-patient" t-esc="state.patient.name"/>
                         <ul class="list-unstyled">
-                            <li t-foreach="state.lines" t-as="line" t-key="line.key">
-                                <span><t t-esc="line.name"/><t t-if="line.tooth"> <small class="text-muted">· diş <t t-esc="line.tooth"/></small></t></span>
-                                <span t-esc="money(lineTotal(line))"/>
+                            <li t-foreach="groups" t-as="group" t-key="group.key">
+                                <span>
+                                    <t t-esc="group.name"/><t t-if="group.lines.length > 1"> × <t t-esc="group.lines.length"/></t>
+                                    <small t-if="group.teeth.length" class="text-muted d-block">Diş <t t-esc="group.teeth.map((t) => t.tooth).join(', ')"/></small>
+                                </span>
+                                <span t-esc="money(group.total)"/>
                             </li>
                         </ul>
                         <div t-if="globalDiscountAmount" class="o_qp__present-row"><span>İndirim</span><span>- <t t-esc="money(globalDiscountAmount)"/></span></div>

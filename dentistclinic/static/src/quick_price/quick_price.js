@@ -19,6 +19,21 @@ import { PERMANENT, PRIMARY, toothInfo } from "../odontogram/odontogram_field";
 
 let lineSeq = 0;
 
+// Category icons by keyword (Font Awesome 4); unknown categories get a generic icon.
+const CATEGORY_ICONS = [
+    [/teşhis|muayene|röntgen|tani|tanı/, "fa-stethoscope"],
+    [/koruyucu|önleyici|profilaksi/, "fa-shield"],
+    [/cerrahi|çekim/, "fa-scissors"],
+    [/implant/, "fa-thumb-tack"],
+    [/protez|protetik|kron|köprü/, "fa-cubes"],
+    [/endodonti|kanal/, "fa-crosshairs"],
+    [/restoratif|dolgu/, "fa-wrench"],
+    [/estetik|beyazlatma|gülüş/, "fa-star-o"],
+    [/periodont|diş eti/, "fa-leaf"],
+    [/ortodonti|tel|plak/, "fa-sliders"],
+    [/pedodonti|çocuk|süt/, "fa-child"],
+];
+
 function toUtcString(date) {
     return date.toISOString().slice(0, 10);
 }
@@ -59,7 +74,12 @@ export class QuickPrice extends Component {
             lead: null, // CRM record the quote is prepared for
             quotes: [], // latest version of each quote of that record
             revise: null, // {id, label}: saving creates the next version of this quote
+            sort: null, // {field: "name"|"price", dir: 1|-1}
+            history: [], // teeth (FDI strings) with applied treatments of the patient
+            recent: null, // procedure id just added (row flash)
         });
+        this.drag = null; // {add: bool} while a pointer drag selects teeth
+        this.onPointerUp = () => (this.drag = null);
         this.onKeydown = (ev) => this._onKeydown(ev);
 
         onWillStart(async () => {
@@ -73,6 +93,7 @@ export class QuickPrice extends Component {
             const patientId = params.patient_id || this.props.action?.context?.default_patient_id;
             if (patientId) {
                 this.state.patient = await this.orm.call("dental.quick.price", "get_patient", [patientId]);
+                await this.loadHistory();
             }
             if (params.lead_id) {
                 await this.loadLead(params.lead_id);
@@ -82,8 +103,14 @@ export class QuickPrice extends Component {
             }
             this.state.loading = false;
         });
-        onMounted(() => document.addEventListener("keydown", this.onKeydown));
-        onWillUnmount(() => document.removeEventListener("keydown", this.onKeydown));
+        onMounted(() => {
+            document.addEventListener("keydown", this.onKeydown);
+            document.addEventListener("pointerup", this.onPointerUp);
+        });
+        onWillUnmount(() => {
+            document.removeEventListener("keydown", this.onKeydown);
+            document.removeEventListener("pointerup", this.onPointerUp);
+        });
     }
 
     // ------------------------------------------------------------------
@@ -135,9 +162,51 @@ export class QuickPrice extends Component {
 
     get visibleProcedures() {
         const q = this.state.query.trim().toLocaleLowerCase("tr");
-        return this.state.catalog.procedures.filter((p) =>
+        const list = this.state.catalog.procedures.filter((p) =>
             (this.state.category === "all" || p.category_id === this.state.category)
             && (!q || p.name.toLocaleLowerCase("tr").includes(q)));
+        const sort = this.state.sort;
+        if (sort) {
+            list.sort((a, b) => sort.field === "price"
+                ? ((a.price || 0) - (b.price || 0)) * sort.dir
+                : a.name.localeCompare(b.name, "tr") * sort.dir);
+        }
+        return list;
+    }
+
+    /** Cycle a column: ascending -> descending -> catalogue order. */
+    toggleSort(field) {
+        const sort = this.state.sort;
+        if (!sort || sort.field !== field) {
+            this.state.sort = { field, dir: 1 };
+        } else if (sort.dir === 1) {
+            this.state.sort = { field, dir: -1 };
+        } else {
+            this.state.sort = null;
+        }
+    }
+
+    sortIcon(field) {
+        const sort = this.state.sort;
+        if (!sort || sort.field !== field) {
+            return "fa-sort o_qp__sort-idle";
+        }
+        return sort.dir === 1 ? "fa-sort-asc" : "fa-sort-desc";
+    }
+
+    categoryIcon(category) {
+        const name = (category?.name || "").toLocaleLowerCase("tr");
+        return (CATEGORY_ICONS.find(([re]) => re.test(name)) || [null, "fa-circle-o"])[1];
+    }
+
+    categoryCount(categoryId) {
+        return this.state.catalog.procedures.filter((p) => p.category_id === categoryId).length;
+    }
+
+    procedureIcon(procedureId) {
+        const procedure = this.state.catalog.procedures.find((p) => p.id === procedureId);
+        const category = procedure && this.state.catalog.categories.find((c) => c.id === procedure.category_id);
+        return this.categoryIcon(category);
     }
 
     procedureAllowed(procedure) {
@@ -161,23 +230,83 @@ export class QuickPrice extends Component {
     }
 
     toothClass(number) {
-        const used = this.state.lines.some((l) => l.tooth === String(number));
+        const key = String(number);
         return [
             "o_qp_tooth",
             this.state.selected.includes(number) ? "is-selected" : "",
-            used ? "is-used" : "",
+            this.state.lines.some((l) => l.tooth === key) ? "is-used" : "",
+            this.state.history.includes(key) ? "is-treated" : "",
         ].join(" ");
     }
 
+    toothTitle(number) {
+        const key = String(number);
+        const parts = [toothInfo(number).label];
+        const planned = this.state.lines.filter((l) => l.tooth === key).map((l) => l.name);
+        if (planned.length) {
+            parts.push(`Bu teklifte: ${planned.join(", ")}`);
+        }
+        if (this.state.history.includes(key)) {
+            parts.push("Daha önce tedavi görmüş");
+        }
+        return parts.join("\n");
+    }
+
+    get selectedLabel() {
+        return [...this.state.selected].sort((a, b) => a - b).join(", ");
+    }
+
+    setToothSelected(number, add) {
+        const index = this.state.selected.indexOf(number);
+        if (add && index < 0) {
+            this.state.selected.push(number);
+        } else if (!add && index >= 0) {
+            this.state.selected.splice(index, 1);
+        }
+    }
+
     toggleTooth(number) {
+        if (!this.state.plan) {
+            this.setToothSelected(number, !this.state.selected.includes(number));
+        }
+    }
+
+    /** Press on a tooth toggles it; dragging over other teeth applies the same change. */
+    onToothPointerDown(ev, number) {
+        if (this.state.plan || ev.button !== 0) {
+            return;
+        }
+        ev.preventDefault();
+        ev.currentTarget.releasePointerCapture?.(ev.pointerId); // let pointerenter fire on the next teeth
+        const add = !this.state.selected.includes(number);
+        this.drag = { add };
+        this.setToothSelected(number, add);
+    }
+
+    onToothPointerEnter(number) {
+        if (this.drag && !this.state.plan) {
+            this.setToothSelected(number, this.drag.add);
+        }
+    }
+
+    onToothKeydown(ev, number) {
+        if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            this.toggleTooth(number);
+        }
+    }
+
+    selectArch(which) {
         if (this.state.plan) {
             return;
         }
-        const index = this.state.selected.indexOf(number);
-        if (index >= 0) {
-            this.state.selected.splice(index, 1);
-        } else {
-            this.state.selected.push(number);
+        const arches = this.arches;
+        const teeth = which === "upper" ? arches.upper.flat()
+            : which === "lower" ? arches.lower.flat()
+                : [...arches.upper.flat(), ...arches.lower.flat()];
+        const allSelected = teeth.every((n) => this.state.selected.includes(n));
+        for (const number of teeth) {
+            this.setToothSelected(number, !allSelected);
         }
     }
 
@@ -225,6 +354,49 @@ export class QuickPrice extends Component {
         if (procedure.per_tooth) {
             this.state.selected = [];
         }
+        this.state.recent = procedure.id;
+        clearTimeout(this.recentTimer);
+        this.recentTimer = setTimeout(() => (this.state.recent = null), 700);
+    }
+
+    /** Ticket lines of the same procedure, price and discount shown as one item. */
+    get groups() {
+        const groups = new Map();
+        for (const line of this.state.lines) {
+            const key = `${line.procedureId}|${line.price}|${line.discount}`;
+            let group = groups.get(key);
+            if (!group) {
+                group = {
+                    key, procedureId: line.procedureId, name: line.name, icon: this.procedureIcon(line.procedureId),
+                    discount: line.discount, converted: line.converted, lines: [], teeth: [], base: 0, total: 0,
+                };
+                groups.set(key, group);
+            }
+            group.lines.push(line);
+            if (line.tooth) {
+                group.teeth.push({ key: line.key, tooth: line.tooth });
+            }
+            group.base += line.price;
+            group.total += this.lineTotal(line);
+        }
+        for (const group of groups.values()) {
+            group.teeth.sort((a, b) => Number(a.tooth) - Number(b.tooth));
+        }
+        return [...groups.values()];
+    }
+
+    setGroupDiscount(group, value) {
+        for (const line of group.lines) {
+            this.setLineDiscount(line, value);
+        }
+    }
+
+    removeGroup(group) {
+        if (this.state.plan) {
+            return;
+        }
+        const keys = new Set(group.lines.map((l) => l.key));
+        this.state.lines = this.state.lines.filter((l) => !keys.has(l.key));
     }
 
     removeLine(key) {
@@ -307,6 +479,7 @@ export class QuickPrice extends Component {
         this.state.quotes = data.quotes;
         if (data.patient && !this.state.patient) {
             this.state.patient = data.patient;
+            await this.loadHistory();
         }
     }
 
@@ -389,11 +562,32 @@ export class QuickPrice extends Component {
         this.state.patientQuery = "";
         this.state.patientResults = [];
         this.state.newPatient = null;
+        this.loadHistory();
     }
 
     clearPatient() {
         if (!this.state.plan) {
             this.state.patient = null;
+            this.state.history = [];
+        }
+    }
+
+    /** Teeth with applied (done or invoiced) treatments, shown grey on the chart. */
+    async loadHistory() {
+        const patientId = this.state.patient?.id;
+        if (!patientId) {
+            this.state.history = [];
+            return;
+        }
+        try {
+            const rows = await this.orm.searchRead("dental.treatment.line",
+                [["patient_id", "=", patientId], ["state", "in", ["done", "invoiced"]], ["tooth_number", "!=", false]],
+                ["tooth_number"]);
+            if (this.state.patient?.id === patientId) {
+                this.state.history = [...new Set(rows.map((r) => String(r.tooth_number).trim()))];
+            }
+        } catch {
+            this.state.history = []; // no read access: the chart simply shows no history
         }
     }
 
@@ -588,7 +782,7 @@ export class QuickPrice extends Component {
                 this.state.presenting = false;
             } else if (this.state.step === "book") {
                 this.state.step = "quote";
-            } else {
+            } else if (!["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
                 this.state.selected = [];
             }
         } else if (ev.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
