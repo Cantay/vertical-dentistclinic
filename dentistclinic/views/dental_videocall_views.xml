@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_dental_online_consultation_form_call" model="ir.ui.view">
+        <field name="name">dental.online.consultation.form.call</field>
+        <field name="model">dental.online.consultation</field>
+        <field name="inherit_id" ref="view_dental_online_consultation_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_done']" position="before">
+                <button name="action_call_patient" type="object" string="Hastayı ara" icon="fa-video-camera"
+                        class="btn-primary" invisible="state != 'confirmed' or request_type != 'doctor' or not appointment_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_dental_appointment_form_call" model="ir.ui.view">
+        <field name="name">dental.appointment.form.call</field>
+        <field name="model">dental.appointment</field>
+        <field name="inherit_id" ref="view_dental_appointment_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_cancel']" position="before">
+                <field name="dental_videocall_url" invisible="1"/>
+                <button name="action_call_patient" type="object" string="Hastayı ara" icon="fa-video-camera"
+                        class="btn-primary" invisible="not dental_videocall_url or state not in ('draft', 'confirmed')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

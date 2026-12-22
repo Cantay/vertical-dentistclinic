@@ -33,3 +33,4 @@ from . import dental_quick_price
 
 from . import dental_online_consultation
 from . import dental_quote_revision
+from . import dental_videocall
