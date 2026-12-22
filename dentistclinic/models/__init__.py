@@ -5,6 +5,13 @@ from . import hr_employee
 from . import sale_order_line
 from . import dental_whatsapp_mixin
 from . import dental_appointment
+from . import dental_room
+from . import dental_appointment_status
+from . import dental_patient_package
+from . import dental_feedback
+from . import dental_appointment_features
+from . import dental_appointment_report
+from . import dental_clinic_settings
 from . import dental_treatment_plan
 from . import dental_treatment_line
 from . import dental_travel_info

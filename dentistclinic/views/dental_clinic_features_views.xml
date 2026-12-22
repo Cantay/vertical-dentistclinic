@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Oda / Koltuk -->
+    <record id="view_dental_room_list" model="ir.ui.view">
+        <field name="name">dental.room.list</field>
+        <field name="model">dental.room</field>
+        <field name="arch" type="xml">
+            <list string="Oda / Koltuk" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="room_type"/>
+                <field name="color" widget="color"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_dental_room" model="ir.actions.act_window">
+        <field name="name">Oda / Koltuk</field>
+        <field name="res_model">dental.room</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Randevu durumları -->
+    <record id="view_dental_appointment_status_list" model="ir.ui.view">
+        <field name="name">dental.appointment.status.list</field>
+        <field name="model">dental.appointment.status</field>
+        <field name="arch" type="xml">
+            <list string="Randevu Durumları" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="core_state"/>
+                <field name="is_default"/>
+                <field name="marks_arrival"/>
+                <field name="color" widget="color"/>
+                <field name="icon"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_dental_appointment_status" model="ir.actions.act_window">
+        <field name="name">Randevu Durumları</field>
+        <field name="res_model">dental.appointment.status</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Seans paketleri -->
+    <record id="view_dental_patient_package_list" model="ir.ui.view">
+        <field name="name">dental.patient.package.list</field>
+        <field name="model">dental.patient.package</field>
+        <field name="arch" type="xml">
+            <list string="Seans Paketleri" decoration-muted="state in ('cancelled', 'expired')" decoration-success="state == 'completed'">
+                <field name="name"/>
+                <field name="patient_id"/>
+                <field name="product_id"/>
+                <field name="purchase_date"/>
+                <field name="expiry_date" optional="show"/>
+                <field name="sessions_total"/>
+                <field name="sessions_used"/>
+                <field name="sessions_planned"/>
+                <field name="sessions_remaining"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="price" optional="hide" sum="Toplam"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-info="state == 'active'" decoration-success="state == 'completed'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_dental_patient_package_form" model="ir.ui.view">
+        <field name="name">dental.patient.package.form</field>
+        <field name="model">dental.patient.package</field>
+        <field name="arch" type="xml">
+            <form string="Seans Paketi">
+                <header>
+                    <button name="action_cancel" type="object" string="İptal Et" invisible="state in ('cancelled', 'completed')"
+                            confirm="Paket iptal edilsin mi?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="active,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_appointments" type="object" class="oe_stat_button" icon="fa-calendar">
+                            <field name="sessions_used" widget="statinfo" string="Kullanılan"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="patient_id" options="{'no_create': True}"/>
+                            <field name="product_id" options="{'no_create': True}"/>
+                            <field name="price"/>
+                            <field name="currency_id" groups="base.group_multi_currency"/>
+                        </group>
+                        <group>
+                            <field name="purchase_date"/>
+                            <field name="expiry_date"/>
+                            <field name="sessions_total"/>
+                            <field name="sessions_planned"/>
+                            <field name="sessions_remaining"/>
+                            <field name="progress" widget="progressbar"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Seanslar" name="sessions">
+                            <field name="appointment_ids" context="{'default_patient_id': patient_id, 'default_appointment_type': 'treatment'}">
+                                <list>
+                                    <field name="start_datetime"/>
+                                    <field name="doctor_id"/>
+                                    <field name="room_id" optional="show"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Not" name="note"><field name="note"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_dental_patient_package_search" model="ir.ui.view">
+        <field name="name">dental.patient.package.search</field>
+        <field name="model">dental.patient.package</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="patient_id"/>
+                <field name="product_id"/>
+                <filter name="active_pkg" string="Aktif" domain="[('state', '=', 'active')]"/>
+                <filter name="expiring" string="30 gün içinde bitecek"
+                        domain="[('state', '=', 'active'), ('expiry_date', '!=', False), ('expiry_date', '&lt;=', (context_today() + relativedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <group expand="0" string="Grupla">
+                    <filter name="group_product" string="Paket" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_state" string="Durum" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_dental_patient_package" model="ir.actions.act_window">
+        <field name="name">Seans Paketleri</field>
+        <field name="res_model">dental.patient.package</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active_pkg': 1}</field>
+    </record>
+
+    <!-- Memnuniyet -->
+    <record id="view_dental_feedback_list" model="ir.ui.view">
+        <field name="name">dental.feedback.list</field>
+        <field name="model">dental.feedback</field>
+        <field name="arch" type="xml">
+            <list string="Memnuniyet" create="0" decoration-danger="state == 'answered' and score_value &lt;= 3">
+                <field name="appointment_date"/>
+                <field name="patient_id"/>
+                <field name="doctor_id"/>
+                <field name="score" widget="priority" readonly="1" optional="show"/>
+                <field name="score_value" string="Puan" avg="Ortalama"/>
+                <field name="comment"/>
+                <field name="channels" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'answered'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_dental_feedback_search" model="ir.ui.view">
+        <field name="name">dental.feedback.search</field>
+        <field name="model">dental.feedback</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="patient_id"/>
+                <field name="doctor_id"/>
+                <filter name="answered" string="Yanıtlanan" domain="[('state', '=', 'answered')]"/>
+                <filter name="low" string="Düşük puan (≤3)" domain="[('state', '=', 'answered'), ('score_value', '&lt;=', 3)]"/>
+                <group expand="0" string="Grupla">
+                    <filter name="group_doctor" string="Hekim" context="{'group_by': 'doctor_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_dental_feedback" model="ir.actions.act_window">
+        <field name="name">Memnuniyet</field>
+        <field name="res_model">dental.feedback</field>
+        <field name="view_mode">list,pivot,graph</field>
+    </record>
+
+    <!-- Randevu formu ve listesi -->
+    <record id="view_dental_appointment_form_features" model="ir.ui.view">
+        <field name="name">dental.appointment.form.features</field>
+        <field name="model">dental.appointment</field>
+        <field name="inherit_id" ref="view_dental_appointment_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_cancel']" position="after">
+                <button name="action_mark_arrived" type="object" string="Hasta geldi"
+                        invisible="state != 'confirmed' or arrival_datetime"/>
+                <button name="action_request_deposit" type="object" string="Kapora iste"
+                        invisible="state not in ('draft', 'confirmed') or deposit_state == 'paid'"/>
+            </xpath>
+            <xpath expr="//header/field[@name='state']" position="before">
+                <field name="status_id" widget="selection" options="{'no_open': True}"
+                       class="o_dc_status_select me-2" invisible="state in ('cancelled',)"/>
+            </xpath>
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_open_deposit" type="object" class="oe_stat_button" icon="fa-credit-card"
+                            invisible="deposit_state == 'none'">
+                        <div class="o_stat_info">
+                            <span class="o_stat_value"><field name="deposit_amount" readonly="1" widget="monetary" options="{'currency_field': 'deposit_currency_id'}"/></span>
+                            <span class="o_stat_text"><field name="deposit_state" readonly="1"/></span>
+                        </div>
+                    </button>
+                </div>
+            </xpath>
+            <field name="doctor_id" position="after">
+                <field name="room_id" options="{'no_create': True}"/>
+                <field name="package_id" options="{'no_create': True}" invisible="not patient_id"/>
+            </field>
+            <field name="stop_datetime" position="after">
+                <field name="arrival_datetime" invisible="not arrival_datetime"/>
+                <field name="delay_minutes" invisible="not delay_minutes"/>
+                <field name="deposit_url" widget="CopyClipboardChar" invisible="deposit_state != 'requested'"/>
+                <field name="feedback_score" invisible="not feedback_score"/>
+                <field name="deposit_currency_id" invisible="1"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_dental_appointment_list_features" model="ir.ui.view">
+        <field name="name">dental.appointment.list.features</field>
+        <field name="model">dental.appointment</field>
+        <field name="inherit_id" ref="view_dental_appointment_list"/>
+        <field name="arch" type="xml">
+            <field name="doctor_id" position="after">
+                <field name="room_id" optional="show"/>
+                <field name="status_id" optional="show"/>
+                <field name="delay_minutes" optional="hide"/>
+                <field name="deposit_state" optional="hide" widget="badge"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Hekim: varsayılan oda -->
+    <record id="view_employee_form_dentist_room" model="ir.ui.view">
+        <field name="name">hr.employee.form.dentist.room</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="view_employee_form_dentist"/>
+        <field name="arch" type="xml">
+            <field name="dental_online_booking" position="after">
+                <field name="dental_room_id" invisible="not is_dentist" options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Ürün: seans paketi -->
+    <record id="product_template_form_view_dental_package" model="ir.ui.view">
+        <field name="name">product.template.form.dental.package</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='group_general']" position="inside">
+                <field name="dental_is_package"/>
+                <field name="dental_package_sessions" invisible="not dental_is_package"/>
+                <field name="dental_package_validity_days" invisible="not dental_is_package"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Ayarlar -->
+    <record id="res_config_settings_view_form_dental_features" model="ir.ui.view">
+        <field name="name">res.config.settings.dental.features</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='dentistclinic_whatsapp']" position="after">
+                <setting id="dentistclinic_feedback" string="Memnuniyet Anketi"
+                         help="Randevu tamamlanınca hastaya e-posta, SMS ve (onaylı şablon varsa) WhatsApp ile 1-5 puanlık anket bağlantısı gider.">
+                    <field name="dentistclinic_feedback_enabled"/>
+                </setting>
+                <setting id="dentistclinic_deposit" string="Varsayılan Kapora"
+                         help="Randevudan &quot;Kapora iste&quot; denince önerilen tutar. Hasta faturanın portal sayfasından online öder.">
+                    <field name="dentistclinic_deposit_amount"/>
+                    <field name="company_currency_id" invisible="1"/>
+                </setting>
+                <setting id="dentistclinic_google_calendar" string="Google Takvim"
+                         help="Randevular hekimin Odoo takvimine yazılır. Hekim kendi kullanıcısında Takvim → Google ile eşitle derse randevuları Google Takvim'inde görür. Hasta davetli olarak eklenmez.">
+                    <div class="text-muted">Ayarlar → Genel Ayarlar → Entegrasyonlar → Google Takvim</div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Kapora sihirbazı -->
+    <record id="view_dental_deposit_wizard_form" model="ir.ui.view">
+        <field name="name">dental.deposit.wizard.form</field>
+        <field name="model">dental.deposit.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Kapora iste">
+                <field name="step" invisible="1"/>
+                <group invisible="step != 'amount'">
+                    <field name="appointment_id" options="{'no_open': True}"/>
+                    <field name="patient_id"/>
+                    <field name="amount"/>
+                    <field name="currency_id" options="{'no_create': True}"/>
+                </group>
+                <div invisible="step != 'link'">
+                    <p>Kapora faturası oluşturuldu. Bağlantıyı hastaya gönderin; hasta kartla online öder.</p>
+                    <group>
+                        <field name="payment_url" widget="CopyClipboardChar"/>
+                        <field name="whatsapp_url" widget="url" string="WhatsApp ile gönder" text="WhatsApp'ta aç"/>
+                    </group>
+                </div>
+                <footer>
+                    <button name="action_create" type="object" string="Bağlantı oluştur" class="btn-primary" invisible="step != 'amount'"/>
+                    <button string="Kapat" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Rapor -->
+    <record id="action_dental_appointment_report" model="ir.actions.client">
+        <field name="name">Randevu Raporu</field>
+        <field name="tag">dentistclinic.appointment_report</field>
+    </record>
+</odoo>

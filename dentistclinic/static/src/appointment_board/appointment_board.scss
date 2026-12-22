@@ -249,3 +249,17 @@
 @media (prefers-reduced-motion: reduce) {
     .o_apb * { transition: none !important; }
 }
+
+// Rooms view, status and extras
+.o_apb__head--room .o_apb__room-icon {
+    width: 2.4rem; height: 2.4rem; border-radius: .6rem; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--c) 14%, #fff); color: var(--c);
+}
+.o_apb_card { box-shadow: inset 0 -3px 0 var(--s, transparent); }
+.o_apb_card__meta { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; margin-top: .15rem; font-size: .68rem; line-height: 1.2; min-width: 0; }
+.o_apb_card__status { padding: 0 .35rem; border-radius: 99px; background: var(--s, #e5e7eb); color: #fff; font-weight: 600; white-space: nowrap; }
+.o_apb_card__room { color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.o_apb_card.is-short .o_apb_card__meta,
+.o_apb_card.is-compact .o_apb_card__room { display: none; }
+.o_apb_card.is-compact .o_apb_card__label { display: none; }

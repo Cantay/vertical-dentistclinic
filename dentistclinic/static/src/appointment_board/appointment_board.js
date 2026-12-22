@@ -43,6 +43,7 @@ export class AppointmentBoard extends Component {
             date: today,
             month: today.startOf("month"),
             doctors: [],
+            rooms: [],
             hidden: [], // doctor ids switched off in the sidebar
             appointments: [],
             monthDays: {}, // ISO date -> count
@@ -57,6 +58,7 @@ export class AppointmentBoard extends Component {
 
         onWillStart(async () => {
             await this.loadDoctors();
+            await this.loadRooms();
             await this.load();
             this.state.loading = false;
         });
@@ -95,6 +97,22 @@ export class AppointmentBoard extends Component {
         }));
     }
 
+    async loadRooms() {
+        try {
+            const rows = await this.orm.searchRead("dental.room", [], ["name", "color", "room_type"], { order: "sequence, name" });
+            this.state.rooms = rows.map((r) => ({ id: r.id, name: r.name, color: r.color || "#1d4f91" }));
+            const statuses = await this.orm.searchRead("dental.appointment.status", [["is_default", "=", true]], ["id"]);
+            this.defaultStatusIds = new Set(statuses.map((s) => s.id));
+        } catch {
+            this.state.rooms = [];
+            this.defaultStatusIds = new Set();
+        }
+    }
+
+    room(id) {
+        return this.state.rooms.find((r) => r.id === id);
+    }
+
     get range() {
         if (this.state.mode === "week") {
             const start = this.state.date.startOf("week");
@@ -108,7 +126,7 @@ export class AppointmentBoard extends Component {
         const rows = await this.orm.searchRead("dental.appointment", [
             ["start_datetime", ">=", serializeDateTime(start)],
             ["start_datetime", "<", serializeDateTime(end)],
-        ], ["patient_id", "doctor_id", "start_datetime", "stop_datetime", "appointment_type", "state", "treatment_plan_id"],
+        ], ["patient_id", "doctor_id", "start_datetime", "stop_datetime", "appointment_type", "state", "treatment_plan_id", "room_id", "status_id", "status_color", "package_id", "deposit_state"],
         { order: "start_datetime" });
         const lines = rows.length ? await this.orm.searchRead("dental.treatment.line",
             [["appointment_id", "in", rows.map((r) => r.id)]], ["appointment_id", "procedure_id", "tooth_number"]) : [];
@@ -126,6 +144,14 @@ export class AppointmentBoard extends Component {
                 patientId: row.patient_id && row.patient_id[0],
                 patient: (row.patient_id && row.patient_id[1]) || "",
                 doctorId: row.doctor_id && row.doctor_id[0],
+                roomId: (row.room_id && row.room_id[0]) || false,
+                room: (row.room_id && row.room_id[1]) || "",
+                status: (row.status_id && row.status_id[1]) || "",
+                // Only clinic-specific steps get a pill; the core state is already shown by the card style.
+                customStatus: Boolean(row.status_id && !this.defaultStatusIds?.has(row.status_id[0])),
+                statusColor: row.status_color || "",
+                packaged: Boolean(row.package_id),
+                deposit: row.deposit_state || "none",
                 start: startDt,
                 stop: stopDt > startDt ? stopDt : startDt.plus({ minutes: 30 }),
                 type: row.appointment_type,
@@ -285,6 +311,18 @@ export class AppointmentBoard extends Component {
                 };
             });
         }
+        if (this.state.mode === "rooms") {
+            const cols = this.state.rooms.map((r) => {
+                const items = this.shownAppointments.filter((a) => a.roomId === r.id);
+                return { key: `r${r.id}`, day: this.state.date, doctorId: null, roomId: r.id, room: r, count: items.length, cards: this.layout(items) };
+            });
+            const unassigned = this.shownAppointments.filter((a) => !a.roomId);
+            if (unassigned.length || !cols.length) {
+                cols.push({ key: "r0", day: this.state.date, doctorId: null, roomId: false,
+                    room: { id: 0, name: "Oda atanmamış", color: "#9ca3af" }, count: unassigned.length, cards: this.layout(unassigned) });
+            }
+            return cols;
+        }
         return this.visibleDoctors.map((d) => {
             const items = this.shownAppointments.filter((a) => a.doctorId === d.id);
             return { key: `d${d.id}`, day: this.state.date, doctorId: d.id, doctor: d, count: items.length, cards: this.layout(items) };
@@ -347,7 +385,7 @@ export class AppointmentBoard extends Component {
         const height = Math.max((card.stop - card.start) / 60000 / SLOT_MIN, 0.75);
         const color = this.doctor(card.doctorId)?.color || "#6c757d";
         const width = 100 / card.lanes;
-        let style = `--row:${top};--rows:${height};--c:${color};left:calc(${width * card.lane}% + 4px);width:calc(${width}% - 8px);`;
+        let style = `--row:${top};--rows:${height};--c:${color};${card.statusColor ? `--s:${card.statusColor};` : ""}left:calc(${width * card.lane}% + 4px);width:calc(${width}% - 8px);`;
         const drag = this.state.drag;
         if (drag && drag.id === card.id) {
             style += `transform:translate(${drag.dx}px, ${drag.dy}px);`;
@@ -360,6 +398,7 @@ export class AppointmentBoard extends Component {
         return [
             "o_apb_card", `is-${card.state}`,
             card.stop - card.start <= 30 * 60000 ? "is-short" : "",
+            card.stop - card.start <= 60 * 60000 ? "is-compact" : "",
             q && !card.patient.toLocaleLowerCase("tr").includes(q) ? "is-dim" : "",
             this.state.drag?.id === card.id ? "is-dragging" : "",
             MOVABLE.includes(card.state) ? "is-movable" : "",
@@ -385,7 +424,11 @@ export class AppointmentBoard extends Component {
             card.patient,
             `${this.timeRange(card)} · ${this.stateInfo(card.state).label}`,
             card.detail || TYPE_LABELS[card.type] || "",
-            this.state.mode === "week" && doctor ? doctor.name : "",
+            this.state.mode !== "day" && doctor ? doctor.name : "",
+            card.room ? `Oda: ${card.room}` : "",
+            card.status ? `Durum: ${card.status}` : "",
+            card.packaged ? "Paket seansı" : "",
+            card.deposit === "paid" ? "Kapora ödendi" : card.deposit === "requested" ? "Kapora bekleniyor" : "",
         ].filter(Boolean).join("\n");
     }
 
@@ -440,8 +483,11 @@ export class AppointmentBoard extends Component {
         }, { onClose: () => this.load() });
     }
 
-    newAppointment(doctorId = null, start = null) {
+    newAppointment(doctorId = null, start = null, roomId = null) {
         const context = {};
+        if (roomId) {
+            context.default_room_id = roomId;
+        }
         if (doctorId) {
             context.default_doctor_id = doctorId;
         }
@@ -466,7 +512,7 @@ export class AppointmentBoard extends Component {
         const slotPx = rect.height / this.rows.length;
         const index = Math.floor((ev.clientY - rect.top) / slotPx);
         const start = column.day.startOf("day").plus({ minutes: this.hours.first * 60 + index * SLOT_MIN });
-        this.newAppointment(column.doctorId, start);
+        this.newAppointment(column.doctorId, start, column.roomId || null);
     }
 
     openList() {
@@ -522,11 +568,12 @@ export class AppointmentBoard extends Component {
         }
         const duration = card.stop.diff(card.start);
         let start = card.start.plus({ minutes: data.minutes || 0 });
-        if (column.doctorId === null) { // week view: the column is a day
+        if (this.state.mode === "week") { // week view: the column is a day
             start = column.day.startOf("day").plus({ minutes: this.minutesOf(start) });
         }
         const doctorId = column.doctorId ?? card.doctorId;
-        if (start.equals(card.start) && doctorId === card.doctorId) {
+        const roomId = this.state.mode === "rooms" ? column.roomId : card.roomId;
+        if (start.equals(card.start) && doctorId === card.doctorId && roomId === card.roomId) {
             return;
         }
         try {
@@ -534,11 +581,12 @@ export class AppointmentBoard extends Component {
                 start_datetime: serializeDateTime(start),
                 stop_datetime: serializeDateTime(start.plus(duration)),
                 doctor_id: doctorId,
+                room_id: roomId || false,
             });
             const doctor = this.doctor(doctorId);
             this.notification.add(`${card.patient}: ${start.setLocale("tr").toFormat("d LLL HH:mm")}${doctor ? " · " + doctor.name : ""}`,
                 { type: "success", title: "Randevu taşındı" });
-        } finally {
+        } finally { // an overlap is refused by the server, which shows its own message
             await this.load();
         }
     }

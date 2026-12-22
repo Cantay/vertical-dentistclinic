@@ -28,3 +28,12 @@ access_dental_event_request_user,dental.event.request.user,model_dental_event_re
 access_dental_event_request_manager,dental.event.request.manager,model_dental_event_request,group_dentistclinic_manager,1,1,1,1
 access_dental_event_user,dental.event.user,model_dental_event,group_dentistclinic_user,1,1,1,0
 access_dental_event_manager,dental.event.manager,model_dental_event,group_dentistclinic_manager,1,1,1,1
+access_dental_room_user,dental.room.user,model_dental_room,group_dentistclinic_user,1,0,0,0
+access_dental_room_manager,dental.room.manager,model_dental_room,group_dentistclinic_manager,1,1,1,1
+access_dental_appointment_status_user,dental.appointment.status.user,model_dental_appointment_status,group_dentistclinic_user,1,0,0,0
+access_dental_appointment_status_manager,dental.appointment.status.manager,model_dental_appointment_status,group_dentistclinic_manager,1,1,1,1
+access_dental_patient_package_user,dental.patient.package.user,model_dental_patient_package,group_dentistclinic_user,1,1,1,0
+access_dental_patient_package_manager,dental.patient.package.manager,model_dental_patient_package,group_dentistclinic_manager,1,1,1,1
+access_dental_feedback_user,dental.feedback.user,model_dental_feedback,group_dentistclinic_user,1,0,0,0
+access_dental_feedback_manager,dental.feedback.manager,model_dental_feedback,group_dentistclinic_manager,1,1,1,1
+access_dental_deposit_wizard_user,dental.deposit.wizard.user,model_dental_deposit_wizard,group_dentistclinic_user,1,1,1,0

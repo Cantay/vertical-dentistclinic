@@ -16,10 +16,14 @@
                                 t-att-aria-pressed="state.mode === 'week' ? 'true' : 'false'" t-on-click="() => this.setMode('week')">
                             <i class="fa fa-calendar me-1"/>Hafta
                         </button>
+                        <button t-if="state.rooms.length" type="button" t-att-class="'o_apb__seg-btn' + (state.mode === 'rooms' ? ' is-active' : '')"
+                                t-att-aria-pressed="state.mode === 'rooms' ? 'true' : 'false'" t-on-click="() => this.setMode('rooms')">
+                            <i class="fa fa-th-large me-1"/>Gün · odalar
+                        </button>
                     </div>
                     <div class="o_apb__nav">
                         <button type="button" class="o_apb__icon-btn" t-on-click="() => this.shift(-1)" aria-label="Önceki"><i class="fa fa-chevron-left"/></button>
-                        <button type="button" class="o_apb__today" t-att-disabled="isToday and state.mode === 'day'" t-on-click="goToday">Bugün</button>
+                        <button type="button" class="o_apb__today" t-att-disabled="isToday and state.mode !== 'week'" t-on-click="goToday">Bugün</button>
                         <button type="button" class="o_apb__icon-btn" t-on-click="() => this.shift(1)" aria-label="Sonraki"><i class="fa fa-chevron-right"/></button>
                     </div>
                     <div class="o_apb__date"><i class="fa fa-calendar-o me-2"/><span class="text-capitalize" t-esc="title"/></div>
@@ -47,6 +51,13 @@
                                     <div class="o_apb__head-text">
                                         <div class="o_apb__head-name"><span class="o_apb__dot"/><t t-esc="col.doctor.name"/></div>
                                         <div t-if="col.doctor.specialty" class="o_apb__head-sub" t-esc="col.doctor.specialty"/>
+                                        <div class="o_apb__head-count"><i class="fa fa-calendar-check-o me-1"/><t t-esc="col.count"/> randevu</div>
+                                    </div>
+                                </div>
+                                <div t-elif="col.room" class="o_apb__head o_apb__head--room" t-att-style="'--c:' + col.room.color">
+                                    <span class="o_apb__room-icon"><i class="fa fa-th-large"/></span>
+                                    <div class="o_apb__head-text">
+                                        <div class="o_apb__head-name"><t t-esc="col.room.name"/></div>
                                         <div class="o_apb__head-count"><i class="fa fa-calendar-check-o me-1"/><t t-esc="col.count"/> randevu</div>
                                     </div>
                                 </div>
@@ -81,6 +92,13 @@
                                         </span>
                                         <span class="o_apb_card__name" t-esc="shortName(card.patient)"/>
                                         <span class="o_apb_card__label" t-esc="card.label"/>
+                                        <span t-if="card.customStatus or (card.room and state.mode !== 'rooms') or card.packaged or card.deposit !== 'none'" class="o_apb_card__meta">
+                                            <span t-if="card.customStatus" class="o_apb_card__status" t-esc="card.status"/>
+                                            <span t-if="card.room and state.mode !== 'rooms'" class="o_apb_card__room"><i class="fa fa-th-large me-1"/><t t-esc="card.room"/></span>
+                                            <i t-if="card.packaged" class="fa fa-cubes" title="Paket seansı" aria-label="Paket seansı"/>
+                                            <i t-if="card.deposit === 'paid'" class="fa fa-credit-card text-success" title="Kapora ödendi" aria-label="Kapora ödendi"/>
+                                            <i t-if="card.deposit === 'requested'" class="fa fa-credit-card text-warning" title="Kapora bekleniyor" aria-label="Kapora bekleniyor"/>
+                                        </span>
                                     </button>
                                 </div>
                             </t>

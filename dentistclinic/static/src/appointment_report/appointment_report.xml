@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="dentistclinic.AppointmentReport">
+        <div class="o_dc_report o_action">
+            <div class="o_dc_report__bar">
+                <h2 class="o_dc_report__title">Randevu Raporu</h2>
+                <div class="btn-group" role="group" aria-label="Dönem">
+                    <t t-foreach="[['week','Bu hafta'],['month','Bu ay'],['last_month','Geçen ay'],['quarter','Bu çeyrek']]" t-as="p" t-key="p[0]">
+                        <button type="button" class="btn btn-sm" t-att-class="state.preset === p[0] ? 'btn-primary' : 'btn-outline-secondary'"
+                                t-on-click="() => this.setPreset(p[0])" t-esc="p[1]"/>
+                    </t>
+                </div>
+                <div class="o_dc_report__dates">
+                    <label class="visually-hidden" for="dc_rep_from">Başlangıç</label>
+                    <input id="dc_rep_from" type="date" class="form-control form-control-sm" t-att-value="state.from" t-on-change="(ev) => this.onDate('from', ev)"/>
+                    <span>–</span>
+                    <label class="visually-hidden" for="dc_rep_to">Bitiş</label>
+                    <input id="dc_rep_to" type="date" class="form-control form-control-sm" t-att-value="state.to" t-on-change="(ev) => this.onDate('to', ev)"/>
+                </div>
+            </div>
+            <div t-if="state.loading and !state.data" class="o_dc_report__empty">Yükleniyor…</div>
+            <div t-if="state.data" class="o_dc_report__body" t-att-class="{'is-loading': state.loading}">
+                <t t-set="T" t-value="state.data.total"/>
+                <div class="o_dc_report__kpis">
+                    <button type="button" class="o_dc_kpi" t-on-click="() => this.openAppointments()">
+                        <span class="o_dc_kpi__label">Randevu</span>
+                        <span class="o_dc_kpi__value" t-esc="T.appointments"/>
+                        <span class="o_dc_kpi__sub"><t t-esc="T.done"/> tamamlandı</span>
+                    </button>
+                    <div class="o_dc_kpi">
+                        <span class="o_dc_kpi__label">Doluluk</span>
+                        <span class="o_dc_kpi__value" t-att-class="occClass(T.occupancy)" t-esc="pct(T.occupancy)"/>
+                        <span class="o_dc_kpi__sub"><t t-esc="T.booked_hours"/> / <t t-esc="T.available_hours"/> saat</span>
+                    </div>
+                    <button type="button" class="o_dc_kpi" t-on-click="() => this.openAppointments([['state','=','no_show']])">
+                        <span class="o_dc_kpi__label">Gelmedi</span>
+                        <span class="o_dc_kpi__value" t-esc="pct(T.no_show_rate)"/>
+                        <span class="o_dc_kpi__sub"><t t-esc="T.no_show"/> randevu</span>
+                    </button>
+                    <button type="button" class="o_dc_kpi" t-on-click="() => this.openAppointments([['state','=','cancelled']])">
+                        <span class="o_dc_kpi__label">İptal</span>
+                        <span class="o_dc_kpi__value" t-esc="pct(T.cancel_rate)"/>
+                        <span class="o_dc_kpi__sub"><t t-esc="T.cancelled"/> randevu</span>
+                    </button>
+                    <button type="button" class="o_dc_kpi" t-on-click="() => this.openAppointments([['delay_minutes','>',5]])">
+                        <span class="o_dc_kpi__label">Gecikme</span>
+                        <span class="o_dc_kpi__value"><t t-esc="T.late"/></span>
+                        <span class="o_dc_kpi__sub">ort. <t t-esc="T.avg_delay"/> dk (5 dk üstü)</span>
+                    </button>
+                    <div class="o_dc_kpi">
+                        <span class="o_dc_kpi__label">Gelir</span>
+                        <span class="o_dc_kpi__value" t-esc="money(T.revenue)"/>
+                        <span class="o_dc_kpi__sub">uygulanan tedaviler</span>
+                    </div>
+                    <div class="o_dc_kpi">
+                        <span class="o_dc_kpi__label">Memnuniyet</span>
+                        <span class="o_dc_kpi__value"><t t-esc="T.feedback_avg === null ? '–' : T.feedback_avg"/><small t-if="T.feedback_avg !== null"> / 5</small></span>
+                        <span class="o_dc_kpi__sub"><t t-esc="T.feedback_count"/> yanıt</span>
+                    </div>
+                </div>
+
+                <section class="o_dc_card">
+                    <h3>Hekim bazında</h3>
+                    <div class="table-responsive">
+                        <table class="table table-sm o_dc_table">
+                            <thead><tr>
+                                <th>Hekim</th><th class="text-end">Randevu</th><th>Doluluk</th>
+                                <th class="text-end">Gelmedi</th><th class="text-end">İptal</th><th class="text-end">Geç kalan</th>
+                                <th class="text-end">Gelir</th><th class="text-end">Memnuniyet</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="state.data.doctors" t-as="d" t-key="d.id" class="o_dc_row" t-on-click="() => this.openAppointments([['doctor_id','=',d.id]])">
+                                    <td t-esc="d.name"/>
+                                    <td class="text-end" t-esc="d.appointments"/>
+                                    <td>
+                                        <div class="o_dc_meter" t-att-class="occClass(d.occupancy)" role="img" t-att-aria-label="'Doluluk ' + pct(d.occupancy)">
+                                            <span t-att-style="'width:' + Math.min(d.occupancy || 0, 100) + '%'"/>
+                                        </div>
+                                        <small><t t-esc="pct(d.occupancy)"/> · <t t-esc="d.booked_hours"/>/<t t-esc="d.available_hours"/> sa</small>
+                                    </td>
+                                    <td class="text-end"><t t-esc="d.no_show"/> <small class="text-muted">(<t t-esc="pct(d.no_show_rate)"/>)</small></td>
+                                    <td class="text-end"><t t-esc="d.cancelled"/> <small class="text-muted">(<t t-esc="pct(d.cancel_rate)"/>)</small></td>
+                                    <td class="text-end"><t t-esc="d.late"/><small t-if="d.late" class="text-muted"> · <t t-esc="d.avg_delay"/> dk</small></td>
+                                    <td class="text-end" t-esc="money(d.revenue)"/>
+                                    <td class="text-end"><t t-esc="d.feedback_avg === null ? '–' : d.feedback_avg"/><small t-if="d.feedback_count" class="text-muted"> (<t t-esc="d.feedback_count"/>)</small></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <div class="o_dc_report__grid">
+                    <section class="o_dc_card">
+                        <h3>Günlük dağılım</h3>
+                        <div t-if="!state.data.days.length" class="text-muted">Bu dönemde randevu yok.</div>
+                        <div t-else="" class="o_dc_days" role="img" aria-label="Günlük randevu dağılımı">
+                            <div t-foreach="state.data.days" t-as="day" t-key="day.date" class="o_dc_day"
+                                 t-att-title="dayLabel(day.date) + ': ' + day.done + ' tamamlandı, ' + day.planned + ' planlı, ' + day.no_show + ' gelmedi, ' + day.cancelled + ' iptal'">
+                                <div class="o_dc_day__stack">
+                                    <span class="is-cancelled" t-att-style="barStyle(day, 'cancelled')"/>
+                                    <span class="is-noshow" t-att-style="barStyle(day, 'no_show')"/>
+                                    <span class="is-planned" t-att-style="barStyle(day, 'planned')"/>
+                                    <span class="is-done" t-att-style="barStyle(day, 'done')"/>
+                                </div>
+                                <small t-esc="dayLabel(day.date)"/>
+                            </div>
+                        </div>
+                        <div class="o_dc_legend">
+                            <span><i class="is-done"/>Tamamlandı</span><span><i class="is-planned"/>Planlı</span>
+                            <span><i class="is-noshow"/>Gelmedi</span><span><i class="is-cancelled"/>İptal</span>
+                        </div>
+                    </section>
+                    <section class="o_dc_card">
+                        <h3>Oda / koltuk doluluğu</h3>
+                        <div t-if="!state.data.rooms.length" class="text-muted">Tanımlı oda yok. Yapılandırma → Oda / Koltuk.</div>
+                        <div t-foreach="state.data.rooms" t-as="r" t-key="r.id" class="o_dc_roomrow">
+                            <span class="o_dc_roomrow__dot" t-att-style="'background:' + (r.color || '#1d4f91')"/>
+                            <span class="o_dc_roomrow__name" t-esc="r.name"/>
+                            <div class="o_dc_meter" t-att-class="occClass(r.occupancy)"><span t-att-style="'width:' + Math.min(r.occupancy || 0, 100) + '%'"/></div>
+                            <span class="o_dc_roomrow__val"><t t-esc="pct(r.occupancy)"/> · <t t-esc="r.appointments"/> rnd</span>
+                        </div>
+                    </section>
+                </div>
+
+                <section class="o_dc_card" t-if="state.data.feedback_comments.length">
+                    <h3>Son yorumlar</h3>
+                    <ul class="o_dc_comments">
+                        <li t-foreach="state.data.feedback_comments" t-as="c" t-key="c_index">
+                            <span class="o_dc_comments__score" t-att-class="c.score &lt;= 3 ? 'is-low' : ''"><t t-esc="c.score"/>/5</span>
+                            <div><strong t-esc="c.patient"/> <small class="text-muted">· <t t-esc="c.doctor"/> · <t t-esc="c.date"/></small>
+                                <p class="mb-0" t-esc="c.comment"/></div>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </t>
+</templates>

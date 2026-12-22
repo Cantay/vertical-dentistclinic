@@ -47,7 +47,7 @@ class DentalCommission(models.Model):
         otomatik komisyon kaydı oluşturur. Fatura tek bir tedavi planına
         bağlı olmalıdır (sale_order_id.dental_treatment_plan_id)."""
         plan = self.env['dental.treatment.plan'].search([
-            ('sale_order_id.invoice_ids', 'in', invoice.id),
+            ('sale_order_id.invoice_ids', 'in', invoice.ids),
         ], limit=1)
         if not plan or not plan.patient_id.referring_agency_id:
             return self.browse()

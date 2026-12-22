@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Randevu durumları: her biri bir temel duruma bağlı -->
+        <record id="appointment_status_draft" model="dental.appointment.status">
+            <field name="name">Taslak</field><field name="sequence">10</field>
+            <field name="core_state">draft</field><field name="is_default" eval="True"/>
+            <field name="color">#94a3b8</field><field name="icon">fa-pencil</field>
+        </record>
+        <record id="appointment_status_confirmed" model="dental.appointment.status">
+            <field name="name">Onaylandı</field><field name="sequence">20</field>
+            <field name="core_state">confirmed</field><field name="is_default" eval="True"/>
+            <field name="color">#1d4f91</field><field name="icon">fa-check</field>
+        </record>
+        <record id="appointment_status_waiting" model="dental.appointment.status">
+            <field name="name">Bekleme salonunda</field><field name="sequence">30</field>
+            <field name="core_state">confirmed</field><field name="marks_arrival" eval="True"/>
+            <field name="color">#d97706</field><field name="icon">fa-hourglass-half</field>
+        </record>
+        <record id="appointment_status_in_treatment" model="dental.appointment.status">
+            <field name="name">Tedavide</field><field name="sequence">40</field>
+            <field name="core_state">confirmed</field><field name="marks_arrival" eval="True"/>
+            <field name="color">#7c3aed</field><field name="icon">fa-user-md</field>
+        </record>
+        <record id="appointment_status_done" model="dental.appointment.status">
+            <field name="name">Tamamlandı</field><field name="sequence">50</field>
+            <field name="core_state">done</field><field name="is_default" eval="True"/>
+            <field name="color">#16a34a</field><field name="icon">fa-check-circle</field>
+        </record>
+        <record id="appointment_status_no_show" model="dental.appointment.status">
+            <field name="name">Gelmedi</field><field name="sequence">60</field>
+            <field name="core_state">no_show</field><field name="is_default" eval="True"/>
+            <field name="color">#dc2626</field><field name="icon">fa-user-times</field>
+        </record>
+        <record id="appointment_status_cancelled" model="dental.appointment.status">
+            <field name="name">İptal</field><field name="sequence">70</field>
+            <field name="core_state">cancelled</field><field name="is_default" eval="True"/>
+            <field name="color">#6b7280</field><field name="icon">fa-ban</field>
+        </record>
+
+        <record id="seq_dental_patient_package" model="ir.sequence">
+            <field name="name">Hasta Seans Paketi</field>
+            <field name="code">dental.patient.package</field>
+            <field name="prefix">PKT/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="product_dental_deposit" model="product.product">
+            <field name="name">Randevu Kaporası</field>
+            <field name="type">service</field>
+            <field name="list_price">0</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="taxes_id" eval="[(6, 0, [])]"/>
+            <field name="default_code">DENTAL-DEPOSIT</field>
+        </record>
+
+        <record id="ir_cron_dental_package_state" model="ir.cron">
+            <field name="name">Diş Kliniği: Paket Süresi Kontrolü</field>
+            <field name="model_id" ref="model_dental_patient_package"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_update_package_state()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active">True</field>
+        </record>
+
+        <record id="mail_template_feedback_request" model="mail.template">
+            <field name="name">Randevu Sonrası Memnuniyet</field>
+            <field name="model_id" ref="model_dental_feedback"/>
+            <field name="subject">{{ object.company_id.name }} · How was your visit? / Ziyaretiniz nasıldı?</field>
+            <field name="email_from">{{ (object.company_id.email or user.email) }}</field>
+            <field name="partner_to">{{ object.patient_id.id }}</field>
+            <field name="body_html" type="html">
+                <div style="font-family:Arial,sans-serif;font-size:14px;color:#1f2937">
+                    <p>Dear <t t-out="object.patient_id.name or ''"/>,</p>
+                    <p>Thank you for visiting <t t-out="object.company_id.name or ''"/>. How was your appointment? It takes less than a minute.</p>
+                    <p>Sayın <t t-out="object.patient_id.name or ''"/>, bizi tercih ettiğiniz için teşekkür ederiz. Randevunuzu bir dakikadan kısa sürede değerlendirebilirsiniz.</p>
+                    <p style="margin:24px 0">
+                        <a t-att-href="object.get_portal_url()" style="background:#1d4f91;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Rate your visit / Değerlendir</a>
+                    </p>
+                    <p style="color:#6b7280"><t t-out="object.company_id.name or ''"/></p>
+                </div>
+            </field>
+        </record>
+        <record id="sms_template_feedback_request" model="sms.template">
+            <field name="name">Randevu Sonrası Memnuniyet SMS</field>
+            <field name="model_id" ref="model_dental_feedback"/>
+            <field name="body">{{ object.company_id.name }}: Ziyaretinizi değerlendirir misiniz? / How was your visit? {{ object.get_portal_url() }}</field>
+        </record>
+    </data>
+</odoo>

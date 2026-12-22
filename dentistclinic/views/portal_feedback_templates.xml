@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_feedback_page" name="Randevu Memnuniyet Sayfası">
+        <t t-call="website.layout">
+            <div id="wrap" class="container py-5">
+                <div class="row justify-content-center">
+                    <div class="col-lg-6 col-md-8">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-body p-4 p-md-5">
+                                <h1 class="h3 mb-1" t-out="'Ziyaretiniz nasıldı?' if tr else 'How was your visit?'"/>
+                                <p class="text-muted mb-4">
+                                    <t t-out="feedback.company_id.name"/>
+                                    <t t-if="feedback.doctor_id"> · <t t-out="feedback.doctor_id.name"/></t>
+                                </p>
+                                <t t-if="feedback.state == 'answered'">
+                                    <div class="alert alert-success mb-0" role="status">
+                                        <t t-if="tr">Değerlendirmeniz için teşekkür ederiz.</t>
+                                        <t t-else="">Thank you for your feedback.</t>
+                                    </div>
+                                </t>
+                                <t t-else="">
+                                    <form method="post" t-attf-action="/dentistclinic/feedback/#{feedback.access_token}/submit">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                        <fieldset class="mb-4">
+                                            <legend class="fs-6 fw-semibold mb-2" t-out="'Puanınız (1 kötü, 5 çok iyi)' if tr else 'Your score (1 poor, 5 excellent)'"/>
+                                            <div class="d-flex gap-2">
+                                                <t t-foreach="['1', '2', '3', '4', '5']" t-as="s">
+                                                    <input type="radio" class="btn-check" name="score" t-att-id="'dc-score-%s' % s"
+                                                           t-att-value="s" required="required" t-att-checked="preset == s or None"/>
+                                                    <label class="btn btn-outline-primary px-2 py-2 fs-5 flex-fill" t-att-for="'dc-score-%s' % s"
+                                                           style="min-width:48px;min-height:48px">
+                                                        <t t-out="s"/> <i class="fa fa-star" aria-hidden="true"/>
+                                                    </label>
+                                                </t>
+                                            </div>
+                                        </fieldset>
+                                        <div class="mb-4">
+                                            <label class="form-label" for="dc-comment" t-out="'Yorumunuz (isteğe bağlı)' if tr else 'Comment (optional)'"/>
+                                            <textarea id="dc-comment" name="comment" class="form-control" rows="4" maxlength="2000"/>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary btn-lg w-100" t-out="'Gönder' if tr else 'Send'"/>
+                                    </form>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>
