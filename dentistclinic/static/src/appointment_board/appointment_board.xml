@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="dentistclinic.AppointmentBoard">
+        <div class="o_apb o_action h-100">
+            <div t-if="state.loading" class="o_apb__loading"><i class="fa fa-spinner fa-spin me-2"/>Yükleniyor…</div>
+            <t t-else="">
+                <header class="o_apb__bar">
+                    <h1 class="o_apb__title">Randevular</h1>
+                    <div class="o_apb__seg" role="group" aria-label="Görünüm">
+                        <button type="button" t-att-class="'o_apb__seg-btn' + (state.mode === 'day' ? ' is-active' : '')"
+                                t-att-aria-pressed="state.mode === 'day' ? 'true' : 'false'" t-on-click="() => this.setMode('day')">
+                            <i class="fa fa-user-md me-1"/>Gün · hekimler
+                        </button>
+                        <button type="button" t-att-class="'o_apb__seg-btn' + (state.mode === 'week' ? ' is-active' : '')"
+                                t-att-aria-pressed="state.mode === 'week' ? 'true' : 'false'" t-on-click="() => this.setMode('week')">
+                            <i class="fa fa-calendar me-1"/>Hafta
+                        </button>
+                    </div>
+                    <div class="o_apb__nav">
+                        <button type="button" class="o_apb__icon-btn" t-on-click="() => this.shift(-1)" aria-label="Önceki"><i class="fa fa-chevron-left"/></button>
+                        <button type="button" class="o_apb__today" t-att-disabled="isToday and state.mode === 'day'" t-on-click="goToday">Bugün</button>
+                        <button type="button" class="o_apb__icon-btn" t-on-click="() => this.shift(1)" aria-label="Sonraki"><i class="fa fa-chevron-right"/></button>
+                    </div>
+                    <div class="o_apb__date"><i class="fa fa-calendar-o me-2"/><span class="text-capitalize" t-esc="title"/></div>
+                    <div class="o_apb__search">
+                        <i class="fa fa-search"/>
+                        <input class="form-control" placeholder="Hasta ara" aria-label="Hasta ara" t-model="state.query"/>
+                    </div>
+                    <button type="button" class="btn btn-light o_apb__list-btn" t-on-click="openList" title="Liste ve klasik takvim">
+                        <i class="fa fa-list me-1"/>Liste
+                    </button>
+                    <button type="button" class="btn btn-primary o_apb__new" t-on-click="() => this.newAppointment()">
+                        <i class="fa fa-plus me-2"/>Yeni randevu
+                    </button>
+                </header>
+
+                <div class="o_apb__body">
+                    <section class="o_apb__board">
+                        <div t-if="!columns.length" class="o_apb__empty">Gösterilecek hekim yok. Sağdaki listeden hekim seçin.</div>
+                        <div t-else="" class="o_apb__grid" t-att-style="gridStyle">
+                            <!-- header row -->
+                            <div class="o_apb__corner"/>
+                            <t t-foreach="columns" t-as="col" t-key="col.key">
+                                <div t-if="col.doctor" class="o_apb__head" t-att-style="'--c:' + col.doctor.color">
+                                    <img class="o_apb__avatar" t-att-src="col.doctor.avatar" alt="" loading="lazy"/>
+                                    <div class="o_apb__head-text">
+                                        <div class="o_apb__head-name"><span class="o_apb__dot"/><t t-esc="col.doctor.name"/></div>
+                                        <div t-if="col.doctor.specialty" class="o_apb__head-sub" t-esc="col.doctor.specialty"/>
+                                        <div class="o_apb__head-count"><i class="fa fa-calendar-check-o me-1"/><t t-esc="col.count"/> randevu</div>
+                                    </div>
+                                </div>
+                                <div t-else="" t-att-class="'o_apb__head o_apb__head--day' + (col.today ? ' is-today' : '')">
+                                    <div class="o_apb__head-text">
+                                        <div class="o_apb__head-name text-capitalize" t-esc="col.title"/>
+                                        <div class="o_apb__head-count"><i class="fa fa-calendar-check-o me-1"/><t t-esc="col.count"/> randevu</div>
+                                    </div>
+                                </div>
+                            </t>
+
+                            <!-- time axis -->
+                            <div class="o_apb__axis">
+                                <div t-foreach="rows" t-as="row" t-key="row.minutes" t-att-class="'o_apb__tick' + (row.half ? ' is-half' : '')">
+                                    <span t-esc="row.label"/>
+                                </div>
+                            </div>
+
+                            <!-- columns -->
+                            <t t-foreach="columns" t-as="col" t-key="col.key">
+                                <div class="o_apb__col-body" t-att-data-apb-column="col.key" t-on-click="(ev) => this.onColumnClick(ev, col)"
+                                     title="Boş saate tıklayarak randevu ekleyin">
+                                    <div t-foreach="rows" t-as="row" t-key="row.minutes" t-att-class="'o_apb__cell' + (row.half ? ' is-half' : '')"/>
+                                    <div t-if="showNowIn(col)" class="o_apb__now" t-att-style="nowStyle"/>
+                                    <button t-foreach="col.cards" t-as="card" t-key="card.id" type="button"
+                                            t-att-class="cardClass(card)" t-att-style="cardStyle(card)" t-att-title="cardTitle(card)"
+                                            t-on-pointerdown="(ev) => this.onCardPointerDown(ev, card)"
+                                            t-on-click.stop="() => this.openAppointment(card)">
+                                        <span class="o_apb_card__top">
+                                            <span class="o_apb_card__time" t-esc="timeRange(card)"/>
+                                            <i t-att-class="'fa ' + stateInfo(card.state).icon + ' o_apb_card__state'" t-att-aria-label="stateInfo(card.state).label"/>
+                                        </span>
+                                        <span class="o_apb_card__name" t-esc="shortName(card.patient)"/>
+                                        <span class="o_apb_card__label" t-esc="card.label"/>
+                                    </button>
+                                </div>
+                            </t>
+                        </div>
+                    </section>
+
+                    <aside class="o_apb__side">
+                        <div class="o_apb__panel o_apb__month">
+                            <div class="o_apb__month-head">
+                                <button type="button" class="o_apb__icon-btn" t-on-click="() => this.shiftMonth(-1)" aria-label="Önceki ay"><i class="fa fa-chevron-left"/></button>
+                                <strong class="text-capitalize" t-esc="monthLabel"/>
+                                <button type="button" class="o_apb__icon-btn" t-on-click="() => this.shiftMonth(1)" aria-label="Sonraki ay"><i class="fa fa-chevron-right"/></button>
+                            </div>
+                            <div class="o_apb__month-grid">
+                                <span t-foreach="weekdays" t-as="wd" t-key="wd" class="o_apb__wd" t-esc="wd"/>
+                                <t t-foreach="monthCells" t-as="cell" t-key="cell.key">
+                                    <span t-if="cell.empty"/>
+                                    <button t-else="" type="button"
+                                            t-att-class="'o_apb__day' + (cell.selected ? ' is-selected' : '') + (cell.today ? ' is-today' : '')"
+                                            t-att-title="cell.count ? cell.count + ' randevu' : 'Randevu yok'" t-on-click="() => this.pickDay(cell.day)">
+                                        <t t-esc="cell.label"/>
+                                        <span t-if="cell.count" class="o_apb__day-dot"/>
+                                    </button>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div class="o_apb__panel">
+                            <div class="o_apb__panel-title">Özet</div>
+                            <ul class="o_apb__stats list-unstyled">
+                                <li><span>Toplam</span><strong t-esc="stats.total"/></li>
+                                <li><span><i class="fa fa-calendar-check-o me-1"/>Onaylı</span><strong t-esc="stats.confirmed"/></li>
+                                <li><span><i class="fa fa-calendar-o me-1"/>Taslak</span><strong t-esc="stats.draft"/></li>
+                                <li><span><i class="fa fa-check-circle me-1"/>Geldi</span><strong t-esc="stats.done"/></li>
+                            </ul>
+                        </div>
+
+                        <div class="o_apb__panel">
+                            <div class="o_apb__panel-title">Hekimler</div>
+                            <ul class="o_apb__doctors list-unstyled">
+                                <li t-foreach="state.doctors" t-as="d" t-key="d.id">
+                                    <label class="o_apb__doctor" t-att-style="'--c:' + d.color">
+                                        <input type="checkbox" class="form-check-input" t-att-checked="!state.hidden.includes(d.id)"
+                                               t-on-change="() => this.toggleDoctor(d.id)"/>
+                                        <span class="o_apb__dot"/>
+                                        <span t-esc="d.name"/>
+                                    </label>
+                                </li>
+                            </ul>
+                            <label class="o_apb__doctor o_apb__cancelled">
+                                <input type="checkbox" class="form-check-input" t-model="state.showCancelled"/>
+                                <span>İptal edilenleri göster</span>
+                            </label>
+                        </div>
+
+                        <div class="o_apb__legend">
+                            <span><i class="fa fa-calendar-check-o"/>Onaylı</span>
+                            <span><i class="fa fa-calendar-o"/>Taslak</span>
+                            <span><i class="fa fa-check-circle"/>Geldi</span>
+                            <span><i class="fa fa-user-times"/>Gelmedi</span>
+                            <span class="o_apb__legend-hint">Onaylı ve taslak randevuları sürükleyerek taşıyabilirsiniz.</span>
+                        </div>
+                    </aside>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

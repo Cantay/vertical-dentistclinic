@@ -25,8 +25,13 @@
     <menuitem id="menu_dentistclinic_appointment"
               name="Randevular"
               parent="menu_dentistclinic_reception_root"
-              action="action_dental_appointment"
+              action="action_dental_appointment_board"
               sequence="10"/>
+    <menuitem id="menu_dentistclinic_appointment_list"
+              name="Randevu Listesi"
+              parent="menu_dentistclinic_reception_root"
+              action="action_dental_appointment"
+              sequence="15"/>
     <menuitem id="menu_dentistclinic_online_consultation"
               name="Online Görüşme Talepleri"
               parent="menu_dentistclinic_reception_root"
