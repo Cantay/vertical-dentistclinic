@@ -26,7 +26,7 @@ class DentalOnlineConsultation(models.Model):
     timezone = fields.Char(default='Europe/Istanbul', required=True)
     preferred_language = fields.Selection([
         ('en', 'English'), ('tr', 'Türkçe'), ('ru', 'Русский'),
-        ('de', 'Deutsch'), ('nl', 'Nederlands'),
+        ('de', 'Deutsch'), ('nl', 'Nederlands'), ('fr', 'Français'), ('uk', 'Українська'),
     ], required=True, default='en')
     country_id = fields.Many2one('res.country')
     phone = fields.Char(required=True)
