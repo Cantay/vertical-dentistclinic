@@ -1,0 +1,26 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* dentistclinic
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: dentistclinic
+#. odoo-javascript
+#: code:addons/dentistclinic/static/src/js/dentistclinic_events.js:0
+msgid "Events could not be loaded right now."
+msgstr "Evenementen konden nu niet worden geladen."
+
+#. module: dentistclinic
+#. odoo-javascript
+#: code:addons/dentistclinic/static/src/js/dentistclinic_events.js:0
+msgid ""
+"No events are scheduled right now. Leave your city in the form and we’ll let"
+" you know when we plan one nearby."
+msgstr "Er zijn momenteel geen evenementen gepland. Laat uw stad achter in het formulier, dan laten we het u weten wanneer we er een bij u in de buurt plannen."
